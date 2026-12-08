@@ -21,7 +21,7 @@ Regras que valem para **toda** funcionalidade do projeto. Cada item deve ser ver
 - C-12. Um lançamento já registrado só é alterado ou excluído por meio de uma operação explícita (editar ou excluir), nunca por efeito colateral de outra operação.
 - C-28. O sistema é **multi-ano**: nenhum código, consulta ou teste pode assumir um ano fixo (como 2027). O ano é sempre um parâmetro.
 - C-29. A primeira versão **não tem login**. Por isso o sistema só é publicado em ambiente privado (máquina local ou rede do casal), nunca aberto à internet sem autenticação.
-- C-30. O "hoje" usado em alertas de vencimento vem de um **relógio injetável** (`IClock`), para que os testes controlem a data.
+- C-30. O "hoje" usado em alertas de vencimento vem de um **relógio injetável** (`IClock`), para que os testes controlem a data. Regras de negócio nunca leem o relógio do sistema; `CriadoEm` é só auditoria e é preenchido pela Infraestrutura ao gravar.
 
 ## 3. Qualidade
 
