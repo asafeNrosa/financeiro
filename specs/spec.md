@@ -165,7 +165,7 @@ Formato Dado / Quando / Então. Cada critério vira teste automatizado (constitu
 - **CA-24** (RN-18). *Dado* o ano de 2027 com a recorrente "Internet" de R$ 99,90 sem data final e a parcela "Mecânica" que termina em março de 2028, *quando* o usuário vira o ano para 2028, *então* 2028 tem "Internet" de janeiro a dezembro e "Mecânica" até março, e os saldos finais de 2027 são os saldos iniciais de 2028.
 - **CA-25** (RN-18, B-14). *Dado* 2028 já criado, *quando* o usuário vira o ano de novo, *então* nenhum lançamento é duplicado.
 - **CA-26** (RN-20, RF-13). *Quando* o usuário deposita R$ 100,00 no cofrinho "Compartilhado" sem informar a conta, *então* o sistema recusa; informando "conta da Ari", a conta da Ari diminui R$ 100,00.
-- **CA-27** (B-02). *Dado* uma compra de R$ 300,00 parcelada em 12 vezes a partir de outubro de 2027, *então* existem parcelas de outubro a dezembro de 2027 e de janeiro a setembro de 2028.
+- **CA-27** (B-02). *Dado* uma compra parcelada em 12 parcelas de R$ 300,00 a partir de outubro de 2027, *então* existem parcelas de outubro a dezembro de 2027 e de janeiro a setembro de 2028.
 - **CA-28** (B-12). *Dado* uma conta fixa com forma "A definir", *quando* o usuário tenta marcá-la como paga, *então* o sistema recusa e pede para definir a forma de pagamento.
 
 ## 10. Clarificação — decisões tomadas
