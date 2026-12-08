@@ -38,7 +38,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-08 | Saída paga com cofrinho não altera contas; cofrinho compartilhado usa a pessoa informada | RN-04, RN-20, CA-02 | T-06, T-07 | Teste CA-02 passa | ☑ |
 | T-09 | `FaturaCalculator`: fatura de referência e data de vencimento de uma compra no crédito | RN-08, B-11, PA-10, CA-15 a CA-18 | T-04 | Testes CA-15, CA-16, CA-17 e CA-18 passam | ☑ |
 | T-10 | `FaturaCalculator`: modo de compatibilidade para cartão sem dias | RN-08, D-10, C-17 | T-09 | Teste: cartão sem dias → vencimento = data da compra | ☑ |
-| T-11 | `GeradorDeSeries`: gerar saídas de recorrente e parcelada, inclusive em anos seguintes | RF-07, B-02, CA-05, CA-27 | T-04 | Testes CA-05 e CA-27 passam | ☐ |
+| T-11 | `GeradorDeSeries`: gerar saídas de recorrente e parcelada, inclusive em anos seguintes | RF-07, B-02, CA-05, CA-27 | T-04 | Testes CA-05 e CA-27 passam | ☑ |
 | T-12 | `SaldoGuard`: bloquear saída, depósito e transferência que deixariam a origem negativa, com as exceções de crédito e série | RN-19, PA-09, CA-21 a CA-23 | T-07, T-06 | Testes CA-21, CA-22 e CA-23 passam | ☐ |
 | T-13 | `AlertaCalculator`: vencida (vermelho), vence em 3 dias (amarelo) e saldo negativo | RN-17, PA-11, CA-19 | T-02, T-07 | Teste CA-19 com `FakeClock`; conta que vence hoje e em até 3 dias vira amarelo | ☐ |
 | T-14 | `ComprometidoCalculator`: financiamento, renegociações e faturas após a posição escolhida, em qualquer ano | RN-11, CA-06 | T-07, T-09 | Teste CA-06 passa (R$ 3.531,36 das 6 parcelas da moto) | ☐ |
