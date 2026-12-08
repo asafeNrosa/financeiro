@@ -63,12 +63,12 @@ Valores monetários são `decimal(18,2)`. Todas as tabelas têm `Id` (int) e `Cr
 
 **Cadastros**
 - `Categoria`: Nome, Ativa.
-- `Cofrinho`: Nome, Titular (Ari/Asafe/Compartilhado), Objetivo, SaldoInicial, Meta, Ativo.
+- `Cofrinho`: Nome, Titular (Ari/Asafe/Compartilhado), Objetivo, SaldoInicial, Meta, Ativo. SaldoInicial e Meta aceitam zero, mas nunca negativo.
 - `Cartao`: Nome, Pessoa, DiaFechamento (nulo), DiaVencimento (nulo), Ativo.
 - `Configuracao`: AnoInicial, SaldoInicialContaAri, SaldoInicialContaAsafe (uma única linha).
 
 **Movimentos**
-- `SerieSaida`: Tipo (Recorrente/Parcelada), Descricao, CategoriaId, Valor, Forma, PessoaOuCartao, DiaVencimento, DataInicio, DataFim (nula), TotalParcelas (nula), Ativa.
+- `SerieSaida`: Tipo (Recorrente/Parcelada), Descricao, CategoriaId, Valor, Forma, Pessoa (nula), CartaoId (nulo), DiaVencimento, DataInicio, DataFim (nula), TotalParcelas (nula), Ativa.
 - `Saida`: Data, CategoriaId, Descricao, Valor, FormaPagamento, Pessoa (nula), CartaoId (nulo), CofrinhoId (nulo), PessoaCofrinhoCompartilhado (nula), Vencimento (nulo), Situacao (Pendente/Paga), DataPagamento (nula), FaturaReferencia (nula), FaturaVencimento (nula), SerieId (nulo), NumeroParcela (nulo), OrigemImportacao (nula).
 - `Entrada`: Data, Tipo, Valor, Pessoa, Descricao, OrigemImportacao (nula).
 - `DepositoCofrinho`: Data, Valor, CofrinhoId, ContaOrigem (Ari/Asafe).

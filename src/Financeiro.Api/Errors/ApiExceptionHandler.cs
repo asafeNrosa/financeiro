@@ -1,4 +1,5 @@
 using Financeiro.Application.Errors;
+using Financeiro.Domain.Errors;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 
@@ -30,6 +31,13 @@ public sealed class ApiExceptionHandler(
                 Status = StatusCodes.Status400BadRequest,
                 Title = ValidationTitle,
                 Detail = validation.Message,
+            },
+            DomainException domain => new HttpValidationProblemDetails(
+                new Dictionary<string, string[]> { [domain.Campo] = [domain.Message] })
+            {
+                Status = StatusCodes.Status400BadRequest,
+                Title = ValidationTitle,
+                Detail = domain.Message,
             },
             NotFoundException notFound => new ProblemDetails
             {

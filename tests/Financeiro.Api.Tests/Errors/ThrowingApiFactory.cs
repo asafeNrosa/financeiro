@@ -1,4 +1,5 @@
 using Financeiro.Application.Errors;
+using Financeiro.Domain.Errors;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -34,6 +35,8 @@ public sealed class ThrowingApiFactory : WebApplicationFactory<Program>
                             ["valor"] = ["O valor deve ser maior que zero."],
                             ["descricao"] = ["A descrição é obrigatória."],
                         });
+                    case "/teste/dominio":
+                        throw new DomainException("valor", "O valor deve ser maior que zero.");
                     case "/teste/nao-encontrado":
                         throw new NotFoundException("Conta não encontrada.");
                     case "/teste/regra":

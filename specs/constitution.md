@@ -34,7 +34,10 @@ Regras que valem para **toda** funcionalidade do projeto. Cada item deve ser ver
 
 ## 4. Convenções
 
-- C-19. Nomes de código (classes, métodos, variáveis) em **inglês**. Textos exibidos ao usuário e mensagens de erro em **português do Brasil**.
+- - C-19. Nomes do **domínio de negócio** (entidades, campos, métodos de regra,
+  testes) ficam em **português**, igual à spec. Nomes **técnicos** (padrões,
+  infraestrutura, utilitários, como Guard, Handler, Repository, Clock) ficam
+  em **inglês**. Textos para o usuário e mensagens de erro em português do Brasil.
 - C-20. Commits pequenos, no formato `tipo: descrição` (por exemplo `feat: cria lançamento de saída`), um por tarefa do `tasks.md`.
 - C-21. Cada tarefa é implementada **uma de cada vez**, sem alterar arquivos fora do escopo dela.
 - C-22. O banco de dados evolui apenas por **migrations** versionadas.

@@ -25,6 +25,19 @@ public class ErrorHandlingTests(ThrowingApiFactory factory) : IClassFixture<Thro
     }
 
     [Fact]
+    public async Task T04_DomainException_Devolve400ComProblemDetailsECampo()
+    {
+        var response = await _client.GetAsync("/teste/dominio");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var problem = await ReadProblemAsync(response);
+        Assert.Equal(400, problem.GetProperty("status").GetInt32());
+        Assert.Equal(ApiExceptionHandler.ValidationTitle, problem.GetProperty("title").GetString());
+        Assert.Equal("O valor deve ser maior que zero.", problem.GetProperty("detail").GetString());
+        Assert.Equal("O valor deve ser maior que zero.", problem.GetProperty("errors").GetProperty("valor")[0].GetString());
+    }
+
+    [Fact]
     public async Task T03_NotFoundException_Devolve404ComProblemDetails()
     {
         var response = await _client.GetAsync("/teste/nao-encontrado");
