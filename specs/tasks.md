@@ -36,7 +36,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-06 | `SaldoCofrinhoCalculator` com percentual da meta | RN-06, RN-07 | T-04 | Teste: saldo = inicial + depósitos − saídas; meta 0 → percentual 0 | ☑ |
 | T-07 | `SaldoContaCalculator` (entradas, saídas, depósitos, transferências, faturas por vencimento) | RN-02, RN-03, RN-05, CA-01, CA-03 | T-04, T-05 | Testes CA-01 e CA-03 passam; total do casal não muda em depósito e transferência | ☑ |
 | T-08 | Saída paga com cofrinho não altera contas; cofrinho compartilhado usa a pessoa informada | RN-04, RN-20, CA-02 | T-06, T-07 | Teste CA-02 passa | ☑ |
-| T-09 | `FaturaCalculator`: fatura de referência e data de vencimento de uma compra no crédito | RN-08, B-11, PA-10, CA-15 a CA-18 | T-04 | Testes CA-15, CA-16, CA-17 e CA-18 passam | ☐ |
+| T-09 | `FaturaCalculator`: fatura de referência e data de vencimento de uma compra no crédito | RN-08, B-11, PA-10, CA-15 a CA-18 | T-04 | Testes CA-15, CA-16, CA-17 e CA-18 passam | ☑ |
 | T-10 | `FaturaCalculator`: modo de compatibilidade para cartão sem dias | RN-08, D-10, C-17 | T-09 | Teste: cartão sem dias → vencimento = data da compra | ☐ |
 | T-11 | `GeradorDeSeries`: gerar saídas de recorrente e parcelada, inclusive em anos seguintes | RF-07, B-02, CA-05, CA-27 | T-04 | Testes CA-05 e CA-27 passam | ☐ |
 | T-12 | `SaldoGuard`: bloquear saída, depósito e transferência que deixariam a origem negativa, com as exceções de crédito e série | RN-19, PA-09, CA-21 a CA-23 | T-07, T-06 | Testes CA-21, CA-22 e CA-23 passam | ☐ |
