@@ -25,7 +25,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 |---|---|---|---|---|---|
 | T-01 | Criar a solution com os 4 projetos de código e os 2 de teste, com as referências entre eles, e o `appsettings.Example.json` (sem senha) na API | D-02, C-06, C-31 | — | `dotnet build` passa sem erros e sem warnings, e o projeto Domain não tem nenhuma `ProjectReference` | ☑ |
 | T-02 | Criar `IClock` (fuso America/Sao_Paulo) e `FakeClock` para testes | C-30, D-13 | T-01 | Teste unitário mostra que `FakeClock` devolve a data configurada | ☑ |
-| T-03 | Configurar a API com tratamento global de erros em `ProblemDetails` (400, 404, 422) e endpoint `GET /api/saude` | C-15, D-19 | T-01 | Teste de integração: `/api/saude` devolve 200; uma exceção de validação devolve 400 com `ProblemDetails` | ☐ |
+| T-03 | Configurar a API com tratamento global de erros em `ProblemDetails` (400, 404, 422) e endpoint `GET /api/saude` | C-15, D-19 | T-01 | Teste de integração: `/api/saude` devolve 200; uma exceção de validação devolve 400 com `ProblemDetails` | ☑ |
 
 ## Fase 1 — Regras do Domínio (sem banco, sem HTTP)
 

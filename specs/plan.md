@@ -55,6 +55,7 @@ Fluxo de uma requisição: **Endpoint → Serviço de Aplicação → Repositór
 | D-18 | **Angular com componentes standalone** e **ng2-charts (Chart.js)** para os gráficos. Sem biblioteca de UI pesada. | Gráficos de barra, linha e pizza bastam. Chart.js é leve e muito usado. | C-03, C-05 |
 | D-19 | **Erros**: validação retorna 400 com `ProblemDetails` (lista de campos com erro), regra de negócio violada (saldo negativo, cofrinho com saldo) retorna **422**, e recurso inexistente retorna 404. | Diferencia dado inválido de regra de negócio e mantém a resposta padronizada. | C-15 |
 | D-20 | **Datas**: `DateOnly` para datas de negócio (lançamento, vencimento) e `DateTime` UTC apenas para auditoria. | Lançamento financeiro é um dia, não um instante. Evita erro de fuso. | C-11 |
+| D-21 | **Testes de integração em memória** com `WebApplicationFactory`, do pacote `Microsoft.AspNetCore.Mvc.Testing` (versão `10.0.x`), usado **só** no projeto `Financeiro.Api.Tests`. | Pacote oficial da Microsoft para subir a API inteira em memória nos testes, sem abrir porta de rede. Não vai para o código de produção. É **dependência nova** exigida pela C-05. | C-05, C-14 |
 
 ## 4. Modelo de dados
 
