@@ -5,7 +5,7 @@ Regras que valem para **toda** funcionalidade do projeto. Cada item deve ser ver
 ## 1. Stack
 
 - C-01. Back-end em **.NET 10** com **ASP.NET Core Web API**.
-- C-02. Persistência com **Entity Framework Core** e **SQL Server**.
+- C-02. Persistência com **Entity Framework Core** e **MariaDB**, usando o provedor `Microting.EntityFrameworkCore.MySql` (justificativa no D-16 do `plan.md`).
 - C-03. Front-end em **Angular** (versão estável mais recente na data de início).
 - C-04. Testes com **xUnit** no back-end.
 - C-05. Nenhuma dependência nova (pacote NuGet ou npm) sem justificativa escrita na seção "Decisões" do `plan.md`.
@@ -39,6 +39,7 @@ Regras que valem para **toda** funcionalidade do projeto. Cada item deve ser ver
 - C-21. Cada tarefa é implementada **uma de cada vez**, sem alterar arquivos fora do escopo dela.
 - C-22. O banco de dados evolui apenas por **migrations** versionadas.
 - C-23. Nenhum dado real (saldos, salários, número de conta) vai para o repositório. Dados de exemplo são fictícios.
+- C-31. **Senhas e strings de conexão nunca vão para o repositório.** Elas vêm de variável de ambiente ou de `dotnet user-secrets`; o repositório guarda no máximo um `appsettings.Example.json` sem a senha.
 
 ## 5. Governança
 

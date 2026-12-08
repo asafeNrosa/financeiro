@@ -23,7 +23,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-01 | Criar a solution com os 4 projetos de código e os 2 de teste, referências entre eles e `docker-compose.yml` com SQL Server | D-02, D-16, C-06 | — | `dotnet build` passa sem warnings e `docker compose up` sobe o banco | ☐ |
+| T-01 | Criar a solution com os 4 projetos de código e os 2 de teste, com as referências entre eles, e o `appsettings.Example.json` (sem senha) na API | D-02, C-06, C-31 | — | `dotnet build` passa sem erros e sem warnings, e o projeto Domain não tem nenhuma `ProjectReference` | ☐ |
 | T-02 | Criar `IClock` (fuso America/Sao_Paulo) e `FakeClock` para testes | C-30, D-13 | T-01 | Teste unitário mostra que `FakeClock` devolve a data configurada | ☐ |
 | T-03 | Configurar a API com tratamento global de erros em `ProblemDetails` (400, 404, 422) e endpoint `GET /api/saude` | C-15, D-19 | T-01 | Teste de integração: `/api/saude` devolve 200; uma exceção de validação devolve 400 com `ProblemDetails` | ☐ |
 
@@ -48,8 +48,8 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-16 | `DbContext`, mapeamentos, `decimal(18,2)`, índices e a primeira migration | D-16, D-20, C-22, seção 4 do plano | T-04, T-11 | A migration aplica no SQL Server do Docker sem erro | ☐ |
-| T-17 | Repositórios (interfaces na Aplicação, implementação na Infraestrutura) | C-07, D-02 | T-16 | Teste de integração: gravar e ler uma `Saida`, uma `Entrada` e um `Cofrinho` | ☐ |
+| T-16 | Adicionar o pacote `Microting.EntityFrameworkCore.MySql` (versão `10.0.x`), criar o `DbContext`, os mapeamentos, `decimal(18,2)`, índices e a primeira migration, lendo a string de conexão de variável de ambiente ou `user-secrets` | D-16, D-20, C-05, C-22, C-31, seção 4 do plano | T-04, T-11 | `dotnet ef database update` cria as tabelas no banco `financeiro` do MariaDB, sem senha escrita em nenhum arquivo do repositório | ☐ |
+| T-17 | Repositórios (interfaces na Aplicação, implementação na Infraestrutura) e fábrica de testes de integração que recria o banco `financeiro_test` | C-07, D-02, seção 6 do plano | T-16 | Teste de integração no MariaDB: gravar e ler uma `Saida`, uma `Entrada` e um `Cofrinho`, com valores de centavos preservados | ☐ |
 
 ## Fase 3 — Cadastros
 
@@ -117,7 +117,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
 | T-49 | Conferir que todos os critérios CA-01 a CA-28 têm teste com o identificador no nome | C-16 | T-39 | Script ou checklist lista os 28 critérios, cada um com ao menos um teste passando | ☐ |
-| T-50 | README com como rodar (Docker, API, Angular), aviso de que não há login e do uso só em rede privada, e as seções "O que foi implementado" e "Neste processo eu aprendi" | C-29, C-18 | T-49 | Outra pessoa consegue subir o sistema só pelo README; build sem warnings e todos os testes passando | ☐ |
+| T-50 | README com como rodar (criar os bancos no MariaDB, API, Angular), aviso de que não há login e do uso só em rede privada, e as seções "O que foi implementado" e "Neste processo eu aprendi" | C-29, C-18 | T-49 | Outra pessoa consegue subir o sistema só pelo README; build sem warnings e todos os testes passando | ☐ |
 
 ## Mapa de cobertura dos critérios de aceite
 

@@ -24,7 +24,7 @@ financeiro/
 │   └── Financeiro.Api.Tests/            # testes de integração dos endpoints
 ├── web/                             # Angular
 ├── specs/                           # constitution.md, spec.md, plan.md, tasks.md
-└── docker-compose.yml               # SQL Server para desenvolvimento
+└── appsettings.Example.json         # modelo da string de conexão, sem senha (a real fica fora do Git)
 ```
 
 Dependências entre projetos: `Api → Application → Domain` e `Infrastructure → Application`. O Domínio não conhece ninguém (C-06, C-07, C-08).
@@ -50,7 +50,7 @@ Fluxo de uma requisição: **Endpoint → Serviço de Aplicação → Repositór
 | D-13 | **Alertas** calculados por um `AlertaService` que lê o relógio injetável `IClock` (fuso America/Sao_Paulo). | Testes controlam a data. Nada é gravado. | RN-17, C-30 |
 | D-14 | **Proteção de saldo negativo** em um serviço de domínio (`SaldoGuard`) chamado pelos serviços de aplicação antes de salvar saída, depósito e transferência. Não se aplica a crédito nem a saídas geradas por série. | Concentra a regra em um lugar testável. | RN-19, CA-21 a CA-23 |
 | D-15 | **Painel calculado no back-end**: um endpoint devolve KPIs e as séries dos gráficos já prontas, recebendo os filtros por query string. O Angular só desenha. | Regra de negócio não fica no front-end. | C-08, RF-15 a RF-17 |
-| D-16 | **SQL Server** com EF Core e migrations, subido por `docker-compose` no desenvolvimento. | Já é a stack que você usa nos outros projetos. O Docker evita instalar o banco. | C-02, C-22 |
+| D-16 | **MariaDB** local com EF Core e migrations, usando o pacote `Microting.EntityFrameworkCore.MySql` (fork do Pomelo, MIT, baseado em MySqlConnector) e `MariaDbServerVersion` na configuração. Charset `utf8mb4`. A string de conexão vem de variável de ambiente ou `user-secrets`. Dois bancos: `financeiro` (uso) e `financeiro_test` (testes). | O MariaDB já está instalado na sua máquina, então não precisa de Docker. O pacote oficial do Pomelo no NuGet está na versão 9 (EF Core 9), e o fork da Microting acompanha o EF Core 10 e o .NET 10 do plano. É a **dependência nova** exigida pela C-05. | C-02, C-05, C-22, C-31 |
 | D-17 | **Importação** de `.xlsx` com **ClosedXML** (única dependência nova de back-end). Cada linha importada ganha uma chave de origem (mês, categoria, descrição, valor, forma e posição), usada para não duplicar. | ClosedXML é gratuito e permite ler células sem o Excel. A chave de origem atende B-10. | RF-21, B-09, B-10 |
 | D-18 | **Angular com componentes standalone** e **ng2-charts (Chart.js)** para os gráficos. Sem biblioteca de UI pesada. | Gráficos de barra, linha e pizza bastam. Chart.js é leve e muito usado. | C-03, C-05 |
 | D-19 | **Erros**: validação retorna 400 com `ProblemDetails` (lista de campos com erro), regra de negócio violada (saldo negativo, cofrinho com saldo) retorna **422**, e recurso inexistente retorna 404. | Diferencia dado inválido de regra de negócio e mantém a resposta padronizada. | C-15 |
@@ -114,7 +114,7 @@ Prefixo `/api`. Todos os filtros opcionais vão em query string. O ano e o mês 
 ## 6. Estratégia de testes
 
 - **Unitários (Domain.Tests):** um conjunto por calculadora, com os exemplos numéricos dos critérios CA-01 a CA-28. O nome do teste começa com o identificador (`CA15_CompraNoDiaDoFechamento_EntraNaFaturaDoMes`).
-- **Integração (Api.Tests):** um teste de caminho feliz por endpoint, com banco em memória do EF Core ou SQLite, e um teste por regra que retorna 422.
+- **Integração (Api.Tests):** um teste de caminho feliz por endpoint, rodando contra o banco **`financeiro_test` do MariaDB**, recriado a cada execução (o banco em memória do EF Core se comporta diferente do MariaDB e esconderia erros). Um teste por regra que retorna 422.
 - **Gabarito:** um teste que importa uma planilha de exemplo (fictícia, C-23) e compara os totais com valores esperados calculados na planilha (CA-12).
 - **Relógio fixo:** todos os testes de alerta usam um `FakeClock`.
 
@@ -129,3 +129,5 @@ Prefixo `/api`. Todos os filtros opcionais vão em query string. O ano e o mês 
 | R-05 | Recorrentes sem data final só existem até o fim do ano gerado, então o Comprometido não vê o futuro além disso. | Comportamento documentado na RN-11. A virada de ano estende a série. |
 | R-06 | Gabarito só vale com cartões sem dias cadastrados (compatibilidade). | Declarado em C-17 e CA-12. |
 | R-07 | Calcular tudo em memória pode ficar lento depois de muitos anos. | Medir ao final de cada tarefa de saldo. Se passar de 500 ms, cachear saldos de anos fechados. |
+| R-08 | O provedor `Microting.EntityFrameworkCore.MySql` é um fork mantido pela comunidade, não o pacote oficial do Pomelo. | Fixar a versão `10.0.x` no `.csproj`. Isolar o acesso ao banco na Infraestrutura (D-02), para poder trocar de provedor sem mexer no Domínio. |
+| R-09 | Os testes de integração precisam do MariaDB rodando. | Documentar no README como criar os bancos `financeiro` e `financeiro_test`. |
