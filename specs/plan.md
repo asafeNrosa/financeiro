@@ -43,7 +43,7 @@ Fluxo de uma requisição: **Endpoint → Serviço de Aplicação → Repositór
 | D-06 | **Pessoa é um enum** (`Ari`, `Asafe`), e cofrinho tem titular `Ari`, `Asafe` ou `Compartilhado`. Sem tabela de usuários. | A spec limita o sistema a duas pessoas e sem login. Um enum é mais simples e mais seguro que uma tabela. Se um dia houver login, migra-se com migration. | seção 3 e 8 da spec |
 | D-07 | **Tabelas separadas** por tipo de movimento: `Saida`, `Entrada`, `DepositoCofrinho`, `Transferencia`. | Cada uma tem campos e regras diferentes. Uma tabela única exigiria muitas colunas vazias. | RF-06, RF-09 a RF-11 |
 | D-08 | **Séries** (`SerieSaida`) para recorrentes e parceladas. A série gera as linhas de `Saida`, cada uma com `SerieId` e número da parcela. Parcelas são geradas **todas de uma vez**, inclusive em anos seguintes. Recorrentes são geradas até dezembro do ano corrente e, na virada, até dezembro do ano novo. | Dá para editar ou excluir "só esta" ou "esta e as próximas" (B-06) e a virada de ano só precisa estender as recorrentes. | RF-07, RN-18, B-02, B-06 |
-| D-09 | **Fatura é calculada, não gravada.** A `Saida` de crédito guarda `FaturaReferencia` (mês em que a fatura fecha) e `FaturaVencimento`, calculados **na hora do lançamento** com os dias do cartão daquela data. | Gravar os dois campos na compra garante que mudar o dia do cartão só vale daqui para a frente. Faturas antigas não mudam. | RN-08, B-13 |
+| D-09 | **Fatura é calculada, não gravada.** A `Saida` de crédito guarda `FaturaReferencia` (**primeiro dia do mês em que a fatura fecha**, por exemplo 2027-03-01, em DateOnly) e `FaturaVencimento`, calculados **na hora do lançamento** com os dias do cartão daquela data. | Gravar os dois campos na compra garante que mudar o dia do cartão só vale daqui para a frente. Faturas antigas não mudam. | RN-08, B-13 |
 | D-10 | **Compatibilidade de cartão sem dias**: se o cartão não tem fechamento e vencimento, `FaturaVencimento` = data da compra. | Reproduz a premissa da planilha e permite que a importação bata com o gabarito. | RN-08, C-17, CA-12 |
 | D-11 | **Pagamento de fatura** guardado em `FaturaPagamento` (cartão, mês de referência, data). Serve só para tirar o alerta vermelho. O saldo da conta desconta a fatura **no mês do vencimento**, pago ou não. | É a premissa do PA-12. Evita lançar o mesmo dinheiro duas vezes. | RF-18, RN-17 |
 | D-12 | **Situação da conta fixa** (`Pendente` ou `Paga`, com `DataPagamento`) fica na própria `Saida`. A situação **não muda o saldo** (que segue a regra do mês, como na planilha). Só alimenta alertas. | Mantém o gabarito da planilha e ainda entrega o alerta vermelho. | RF-08, RN-17 |
@@ -73,7 +73,7 @@ Valores monetários são `decimal(18,2)`. Todas as tabelas têm `Id` (int) e `Cr
 - `Entrada`: Data, Tipo, Valor, Pessoa, Descricao, OrigemImportacao (nula).
 - `DepositoCofrinho`: Data, Valor, CofrinhoId, ContaOrigem (Ari/Asafe).
 - `Transferencia`: Data, Valor, Descricao, Sentido (AriParaAsafe/AsafeParaAri).
-- `FaturaPagamento`: CartaoId, MesReferencia, DataPagamento.
+- `FaturaPagamento`: CartaoId, MesReferencia (primeiro dia do mês, igual à FaturaReferencia), DataPagamento.
 
 **Enums:** `FormaPagamento` (Pix, Debito, Credito, Vr, Vt, Dinheiro, BoletoDebitoAuto, Cofrinho, ADefinir), `TipoEntrada`, `Pessoa`, `TitularCofrinho`, `SituacaoConta`.
 
