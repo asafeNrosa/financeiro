@@ -62,6 +62,20 @@ public class ErrorHandlingTests(ThrowingApiFactory factory) : IClassFixture<Thro
     }
 
     [Fact]
+    public async Task T12_RegraDeNegocioException_Devolve422ComProblemDetails()
+    {
+        var response = await _client.GetAsync("/teste/regra-dominio");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        var problem = await ReadProblemAsync(response);
+        Assert.Equal(422, problem.GetProperty("status").GetInt32());
+        Assert.Equal(ApiExceptionHandler.BusinessRuleTitle, problem.GetProperty("title").GetString());
+        Assert.Equal(
+            "Lançamento recusado: o saldo da conta de Asafe ficaria negativo.",
+            problem.GetProperty("detail").GetString());
+    }
+
+    [Fact]
     public async Task T03_ErroInesperado_Devolve500SemExporDetalhesInternos()
     {
         var response = await _client.GetAsync("/teste/inesperado");

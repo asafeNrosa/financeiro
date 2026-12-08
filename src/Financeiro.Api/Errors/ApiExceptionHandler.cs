@@ -51,6 +51,12 @@ public sealed class ApiExceptionHandler(
                 Title = BusinessRuleTitle,
                 Detail = businessRule.Message,
             },
+            RegraDeNegocioException regraDeNegocio => new ProblemDetails
+            {
+                Status = StatusCodes.Status422UnprocessableEntity,
+                Title = BusinessRuleTitle,
+                Detail = regraDeNegocio.Message,
+            },
             _ => new ProblemDetails
             {
                 Status = StatusCodes.Status500InternalServerError,

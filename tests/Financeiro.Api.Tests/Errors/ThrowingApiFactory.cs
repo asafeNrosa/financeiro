@@ -41,6 +41,8 @@ public sealed class ThrowingApiFactory : WebApplicationFactory<Program>
                         throw new NotFoundException("Conta não encontrada.");
                     case "/teste/regra":
                         throw new BusinessRuleException("O saldo da conta ficaria negativo.");
+                    case "/teste/regra-dominio":
+                        throw new RegraDeNegocioException("Lançamento recusado: o saldo da conta de Asafe ficaria negativo.");
                     case "/teste/inesperado":
                         throw new InvalidOperationException(SecretMessage);
                     default:
