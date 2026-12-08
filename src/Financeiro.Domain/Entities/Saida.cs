@@ -46,6 +46,10 @@ public sealed class Saida
         int? numeroParcela = null,
         string? origemImportacao = null) => new()
     {
+        // RN-04: a saída paga com cofrinho precisa dizer de qual cofrinho sai o dinheiro.
+        CofrinhoId = formaPagamento == FormaPagamento.Cofrinho && cofrinhoId is null
+            ? throw new DomainException("cofrinhoId", "Informe o cofrinho usado para pagar a saída.")
+            : cofrinhoId,
         CriadoEm = DateTime.UtcNow,
         Data = data,
         CategoriaId = categoriaId,
@@ -54,7 +58,6 @@ public sealed class Saida
         FormaPagamento = formaPagamento,
         Pessoa = pessoa,
         CartaoId = cartaoId,
-        CofrinhoId = cofrinhoId,
         PessoaCofrinhoCompartilhado = pessoaCofrinhoCompartilhado,
         Vencimento = vencimento,
         Situacao = SituacaoConta.Pendente,
@@ -64,4 +67,44 @@ public sealed class Saida
         NumeroParcela = numeroParcela,
         OrigemImportacao = origemImportacao,
     };
+
+    /// <summary>
+    /// RN-04, RN-20 e RF-13: saída paga com um cofrinho. Se o cofrinho for Compartilhado,
+    /// exige a pessoa que está pagando (<paramref name="pessoaCofrinhoCompartilhado"/>).
+    /// A saída não altera nenhuma conta: só reduz o saldo do cofrinho.
+    /// </summary>
+    public static Saida CriarPagaComCofrinho(
+        DateOnly data,
+        int categoriaId,
+        string descricao,
+        decimal valor,
+        Cofrinho cofrinho,
+        Pessoa? pessoaCofrinhoCompartilhado = null,
+        DateOnly? vencimento = null,
+        int? serieId = null,
+        int? numeroParcela = null,
+        string? origemImportacao = null)
+    {
+        ArgumentNullException.ThrowIfNull(cofrinho);
+
+        if (cofrinho.Titular == TitularCofrinho.Compartilhado && pessoaCofrinhoCompartilhado is null)
+        {
+            throw new DomainException(
+                "pessoaCofrinhoCompartilhado",
+                "Informe qual pessoa está pagando com o cofrinho compartilhado.");
+        }
+
+        return Criar(
+            data,
+            categoriaId,
+            descricao,
+            valor,
+            FormaPagamento.Cofrinho,
+            cofrinhoId: cofrinho.Id,
+            pessoaCofrinhoCompartilhado: pessoaCofrinhoCompartilhado,
+            vencimento: vencimento,
+            serieId: serieId,
+            numeroParcela: numeroParcela,
+            origemImportacao: origemImportacao);
+    }
 }
