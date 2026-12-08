@@ -9,23 +9,38 @@ public readonly record struct FaturaDaCompra(DateOnly FaturaReferencia, DateOnly
 
 /// <summary>
 /// RN-08, B-11 e PA-10: calcula a fatura de referência e o vencimento de uma compra no crédito
-/// de um cartão com dias de fechamento e vencimento cadastrados.
+/// de um cartão.
 /// <list type="bullet">
 /// <item>Compra até o dia de fechamento (inclusive) entra na fatura que fecha no mês da compra;
 /// depois dele, na fatura do mês seguinte.</item>
 /// <item>A fatura vence no mesmo mês do fechamento se o dia de vencimento for maior que o de
 /// fechamento; se for menor ou igual, vence no mês seguinte.</item>
 /// <item>Dia maior que o último dia do mês vale para o último dia daquele mês (B-11).</item>
+/// <item>Compatibilidade (RN-08, D-10, C-17): cartão sem os dois dias cadastrados considera a
+/// compra paga no próprio mês do lançamento: vencimento = data da compra e referência = primeiro
+/// dia do mês da compra.</item>
 /// </list>
 /// </summary>
 public static class FaturaCalculator
 {
-    public static FaturaDaCompra Calcular(DateOnly dataCompra, int diaFechamento, int diaVencimento)
+    public static FaturaDaCompra Calcular(DateOnly dataCompra, int? diaFechamento, int? diaVencimento)
     {
         Guard.DiaDoMes(diaFechamento, nameof(diaFechamento));
         Guard.DiaDoMes(diaVencimento, nameof(diaVencimento));
 
         var mesDaCompra = new DateOnly(dataCompra.Year, dataCompra.Month, 1);
+
+        if (diaFechamento is not { } fechamento || diaVencimento is not { } vencimento)
+        {
+            return new FaturaDaCompra(mesDaCompra, dataCompra);
+        }
+
+        return CalcularComDias(dataCompra, mesDaCompra, fechamento, vencimento);
+    }
+
+    private static FaturaDaCompra CalcularComDias(
+        DateOnly dataCompra, DateOnly mesDaCompra, int diaFechamento, int diaVencimento)
+    {
         var fechamentoNoMesDaCompra = DiaNoMes(mesDaCompra, diaFechamento);
 
         var faturaReferencia = dataCompra <= fechamentoNoMesDaCompra

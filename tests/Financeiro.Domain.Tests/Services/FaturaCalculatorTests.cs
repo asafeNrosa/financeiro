@@ -174,4 +174,46 @@ public class FaturaCalculatorTests
         Assert.Throws<DomainException>(() =>
             FaturaCalculator.Calcular(D(2027, 3, 10), diaFechamento, diaVencimento));
     }
+
+    [Theory]
+    [InlineData(2027, 3, 10)]
+    [InlineData(2027, 12, 31)]
+    [InlineData(2028, 2, 29)]
+    [InlineData(2031, 1, 1)]
+    public void RN08_D10_CartaoSemOsDoisDias_VencimentoEhADataDaCompra(int ano, int mes, int dia)
+    {
+        var fatura = FaturaCalculator.Calcular(D(ano, mes, dia), diaFechamento: null, diaVencimento: null);
+
+        Assert.Equal(D(ano, mes, 1), fatura.FaturaReferencia);
+        Assert.Equal(D(ano, mes, dia), fatura.FaturaVencimento);
+    }
+
+    [Fact]
+    public void RN08_D10_CartaoSemDiaDeFechamento_UsaCompatibilidade()
+    {
+        var fatura = FaturaCalculator.Calcular(D(2027, 3, 11), diaFechamento: null, diaVencimento: 17);
+
+        Assert.Equal(D(2027, 3, 1), fatura.FaturaReferencia);
+        Assert.Equal(D(2027, 3, 11), fatura.FaturaVencimento);
+    }
+
+    [Fact]
+    public void RN08_D10_CartaoSemDiaDeVencimento_UsaCompatibilidade()
+    {
+        var fatura = FaturaCalculator.Calcular(D(2027, 3, 11), diaFechamento: 10, diaVencimento: null);
+
+        Assert.Equal(D(2027, 3, 1), fatura.FaturaReferencia);
+        Assert.Equal(D(2027, 3, 11), fatura.FaturaVencimento);
+    }
+
+    [Theory]
+    [InlineData(null, 0)]
+    [InlineData(null, 32)]
+    [InlineData(0, null)]
+    [InlineData(32, null)]
+    public void RN08_D10_DiaNuloComOutroForaDe1A31_EhRecusado(int? diaFechamento, int? diaVencimento)
+    {
+        Assert.Throws<DomainException>(() =>
+            FaturaCalculator.Calcular(D(2027, 3, 10), diaFechamento, diaVencimento));
+    }
 }
