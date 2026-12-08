@@ -1,0 +1,131 @@
+# Plano técnico — Financeiro (Ari & Asafe)
+
+> Descreve **como** implementar o que a `spec.md` (versão 2) pede, respeitando a `constitution.md`.
+> Cada decisão tem justificativa e aponta para os requisitos que ela atende.
+
+## 1. Contexto
+
+- Dois usuários, sem login (C-29), uso em ambiente privado.
+- Volume pequeno: algumas centenas de lançamentos por ano. Isso permite calcular saldos em memória sem preocupação de desempenho.
+- Os dados vêm de uma planilha que serve de gabarito (C-17).
+- O sistema é multi-ano (C-28) e tem alertas que dependem da data de hoje (C-30).
+
+## 2. Arquitetura
+
+```
+financeiro/
+├── src/
+│   ├── Financeiro.Domain/           # entidades, regras e calculadoras (sem dependência de nada)
+│   ├── Financeiro.Application/      # serviços de aplicação, DTOs, validações
+│   ├── Financeiro.Infrastructure/   # EF Core, repositórios, importação .xlsx, relógio
+│   └── Financeiro.Api/              # Minimal API, endpoints, ProblemDetails
+├── tests/
+│   ├── Financeiro.Domain.Tests/         # testes unitários das regras
+│   └── Financeiro.Api.Tests/            # testes de integração dos endpoints
+├── web/                             # Angular
+├── specs/                           # constitution.md, spec.md, plan.md, tasks.md
+└── docker-compose.yml               # SQL Server para desenvolvimento
+```
+
+Dependências entre projetos: `Api → Application → Domain` e `Infrastructure → Application`. O Domínio não conhece ninguém (C-06, C-07, C-08).
+
+Fluxo de uma requisição: **Endpoint → Serviço de Aplicação → Repositório (interface do Domínio/Aplicação) → Banco**. O endpoint só converte HTTP em chamada de serviço e devolve o resultado.
+
+## 3. Decisões
+
+| # | Decisão | Justificativa | Atende |
+|---|---|---|---|
+| D-01 | **Minimal API** com grupos de endpoints por assunto, e não controllers. | É o formato do desafio do Balta, tem menos cerimônia e combina com a regra de que o endpoint não tem lógica. | C-07, C-08 |
+| D-02 | **Quatro projetos de código** (Domain, Application, Infrastructure, Api) mais dois de teste. | Separa regra de negócio de banco e de HTTP. As regras do Domínio são testadas sem banco. | C-06, C-13 |
+| D-03 | **Serviços de aplicação simples**, sem MediatR, AutoMapper ou FluentValidation. | O projeto é pequeno. Evita dependências sem ganho claro. Mapeamento e validação ficam em código próprio. | C-05 |
+| D-04 | **Saldos calculados em memória** por calculadoras puras no Domínio (`SaldoContaCalculator`, `SaldoCofrinhoCalculator`, `ComprometidoCalculator`, `FaturaCalculator`), a partir dos lançamentos carregados do banco. | Saldo nunca é gravado, então nunca fica inconsistente. Com poucas centenas de lançamentos por ano, carregar tudo é barato. Funções puras são fáceis de testar com os exemplos da spec. | C-09, C-13, RN-02 a RN-13 |
+| D-05 | **Saldo acumulado desde o início**: saldo inicial (informado uma vez) + todos os movimentos até a data pedida, de qualquer ano. Não há "foto" de saldo por ano. | A virada de ano (RN-18a) passa a ser automática: o saldo final de 2027 é, por definição, o inicial de 2028, e continua correto se alguém editar um lançamento antigo. | RN-18, RN-21, C-28 |
+| D-06 | **Pessoa é um enum** (`Ari`, `Asafe`), e cofrinho tem titular `Ari`, `Asafe` ou `Compartilhado`. Sem tabela de usuários. | A spec limita o sistema a duas pessoas e sem login. Um enum é mais simples e mais seguro que uma tabela. Se um dia houver login, migra-se com migration. | seção 3 e 8 da spec |
+| D-07 | **Tabelas separadas** por tipo de movimento: `Saida`, `Entrada`, `DepositoCofrinho`, `Transferencia`. | Cada uma tem campos e regras diferentes. Uma tabela única exigiria muitas colunas vazias. | RF-06, RF-09 a RF-11 |
+| D-08 | **Séries** (`SerieSaida`) para recorrentes e parceladas. A série gera as linhas de `Saida`, cada uma com `SerieId` e número da parcela. Parcelas são geradas **todas de uma vez**, inclusive em anos seguintes. Recorrentes são geradas até dezembro do ano corrente e, na virada, até dezembro do ano novo. | Dá para editar ou excluir "só esta" ou "esta e as próximas" (B-06) e a virada de ano só precisa estender as recorrentes. | RF-07, RN-18, B-02, B-06 |
+| D-09 | **Fatura é calculada, não gravada.** A `Saida` de crédito guarda `FaturaReferencia` (mês em que a fatura fecha) e `FaturaVencimento`, calculados **na hora do lançamento** com os dias do cartão daquela data. | Gravar os dois campos na compra garante que mudar o dia do cartão só vale daqui para a frente. Faturas antigas não mudam. | RN-08, B-13 |
+| D-10 | **Compatibilidade de cartão sem dias**: se o cartão não tem fechamento e vencimento, `FaturaVencimento` = data da compra. | Reproduz a premissa da planilha e permite que a importação bata com o gabarito. | RN-08, C-17, CA-12 |
+| D-11 | **Pagamento de fatura** guardado em `FaturaPagamento` (cartão, mês de referência, data). Serve só para tirar o alerta vermelho. O saldo da conta desconta a fatura **no mês do vencimento**, pago ou não. | É a premissa do PA-12. Evita lançar o mesmo dinheiro duas vezes. | RF-18, RN-17 |
+| D-12 | **Situação da conta fixa** (`Pendente` ou `Paga`, com `DataPagamento`) fica na própria `Saida`. A situação **não muda o saldo** (que segue a regra do mês, como na planilha). Só alimenta alertas. | Mantém o gabarito da planilha e ainda entrega o alerta vermelho. | RF-08, RN-17 |
+| D-13 | **Alertas** calculados por um `AlertaService` que lê o relógio injetável `IClock` (fuso America/Sao_Paulo). | Testes controlam a data. Nada é gravado. | RN-17, C-30 |
+| D-14 | **Proteção de saldo negativo** em um serviço de domínio (`SaldoGuard`) chamado pelos serviços de aplicação antes de salvar saída, depósito e transferência. Não se aplica a crédito nem a saídas geradas por série. | Concentra a regra em um lugar testável. | RN-19, CA-21 a CA-23 |
+| D-15 | **Painel calculado no back-end**: um endpoint devolve KPIs e as séries dos gráficos já prontas, recebendo os filtros por query string. O Angular só desenha. | Regra de negócio não fica no front-end. | C-08, RF-15 a RF-17 |
+| D-16 | **SQL Server** com EF Core e migrations, subido por `docker-compose` no desenvolvimento. | Já é a stack que você usa nos outros projetos. O Docker evita instalar o banco. | C-02, C-22 |
+| D-17 | **Importação** de `.xlsx` com **ClosedXML** (única dependência nova de back-end). Cada linha importada ganha uma chave de origem (mês, categoria, descrição, valor, forma e posição), usada para não duplicar. | ClosedXML é gratuito e permite ler células sem o Excel. A chave de origem atende B-10. | RF-21, B-09, B-10 |
+| D-18 | **Angular com componentes standalone** e **ng2-charts (Chart.js)** para os gráficos. Sem biblioteca de UI pesada. | Gráficos de barra, linha e pizza bastam. Chart.js é leve e muito usado. | C-03, C-05 |
+| D-19 | **Erros**: validação retorna 400 com `ProblemDetails` (lista de campos com erro), regra de negócio violada (saldo negativo, cofrinho com saldo) retorna **422**, e recurso inexistente retorna 404. | Diferencia dado inválido de regra de negócio e mantém a resposta padronizada. | C-15 |
+| D-20 | **Datas**: `DateOnly` para datas de negócio (lançamento, vencimento) e `DateTime` UTC apenas para auditoria. | Lançamento financeiro é um dia, não um instante. Evita erro de fuso. | C-11 |
+
+## 4. Modelo de dados
+
+Valores monetários são `decimal(18,2)`. Todas as tabelas têm `Id` (int) e `CriadoEm`.
+
+**Cadastros**
+- `Categoria`: Nome, Ativa.
+- `Cofrinho`: Nome, Titular (Ari/Asafe/Compartilhado), Objetivo, SaldoInicial, Meta, Ativo.
+- `Cartao`: Nome, Pessoa, DiaFechamento (nulo), DiaVencimento (nulo), Ativo.
+- `Configuracao`: AnoInicial, SaldoInicialContaAri, SaldoInicialContaAsafe (uma única linha).
+
+**Movimentos**
+- `SerieSaida`: Tipo (Recorrente/Parcelada), Descricao, CategoriaId, Valor, Forma, PessoaOuCartao, DiaVencimento, DataInicio, DataFim (nula), TotalParcelas (nula), Ativa.
+- `Saida`: Data, CategoriaId, Descricao, Valor, FormaPagamento, Pessoa (nula), CartaoId (nulo), CofrinhoId (nulo), PessoaCofrinhoCompartilhado (nula), Vencimento (nulo), Situacao (Pendente/Paga), DataPagamento (nula), FaturaReferencia (nula), FaturaVencimento (nula), SerieId (nulo), NumeroParcela (nulo), OrigemImportacao (nula).
+- `Entrada`: Data, Tipo, Valor, Pessoa, Descricao, OrigemImportacao (nula).
+- `DepositoCofrinho`: Data, Valor, CofrinhoId, ContaOrigem (Ari/Asafe).
+- `Transferencia`: Data, Valor, Descricao, Sentido (AriParaAsafe/AsafeParaAri).
+- `FaturaPagamento`: CartaoId, MesReferencia, DataPagamento.
+
+**Enums:** `FormaPagamento` (Pix, Debito, Credito, Vr, Vt, Dinheiro, BoletoDebitoAuto, Cofrinho, ADefinir), `TipoEntrada`, `Pessoa`, `TitularCofrinho`, `SituacaoConta`.
+
+**Índices e restrições:** índice em `Saida(Data)`, `Saida(SerieId)`, `Entrada(Data)`; índice único em `OrigemImportacao` (onde não nulo); `Valor > 0` por restrição de banco em todos os movimentos.
+
+## 5. Contratos da API
+
+Prefixo `/api`. Todos os filtros opcionais vão em query string. O ano e o mês são sempre parâmetros (C-28).
+
+**Cadastros**
+- `GET/POST /categorias`, `PUT /categorias/{id}`, `POST /categorias/{id}/desativar`
+- `GET/POST /cofrinhos`, `PUT /cofrinhos/{id}`, `POST /cofrinhos/{id}/desativar`, `DELETE /cofrinhos/{id}` (422 se tiver saldo ou lançamentos)
+- `GET/POST /cartoes`, `PUT /cartoes/{id}` (dia de fechamento e vencimento de 1 a 31)
+- `GET/PUT /configuracao` (ano inicial e saldos iniciais das contas)
+
+**Movimentos**
+- `POST /saidas` · corpo: `data, categoriaId, descricao, valor, forma, pessoa?, cartaoId?, cofrinhoId?, pessoaCofrinho?, vencimento?, recorrencia?{tipo, fim?}, parcelas?`
+- `GET /saidas?ano&mes&pessoa&categoriaId&forma&cartaoId` · `PUT /saidas/{id}?escopo=somente-esta|esta-e-proximas` · `DELETE /saidas/{id}?escopo=...`
+- `POST /saidas/{id}/pagar` · corpo: `{ dataPagamento }` (422 se a forma for "A definir")
+- `POST /entradas`, `GET /entradas?ano&mes&pessoa`, `PUT`, `DELETE`
+- `POST /cofrinhos/{id}/depositos` · corpo: `{ data, valor, contaOrigem }` (obrigatório em compartilhado)
+- `POST /transferencias`, `GET /transferencias?ano&mes`, `DELETE`
+
+**Cartões e faturas**
+- `GET /cartoes/{id}/faturas?ano` · devolve, por mês: total, data de fechamento, vencimento e situação
+- `POST /cartoes/{id}/faturas/{mesReferencia}/pagar` · corpo: `{ dataPagamento }`
+
+**Painel e alertas**
+- `GET /painel?ano&mes&pessoa&categoriaId&forma&cartaoId&posicao` · devolve: `disponivel, reservado, comprometido, patrimonio, saldoLivre, entradas, saidas` e as séries dos 7 gráficos
+- `GET /painel/detalhamento?ano&mes&pessoa&categoriaId&forma&cartaoId` · itens agrupados por descrição (RN-15)
+- `GET /alertas` · lista de `vencida`, `vence-em-breve` e `saldo-negativo`
+
+**Virada de ano e importação**
+- `POST /anos/{ano}/virar` · cria o ano a partir do anterior (RN-18). Repetir a chamada não duplica nada (B-14)
+- `POST /importacao` · envia o `.xlsx`; devolve relatório com linhas importadas, ignoradas e motivo
+
+**Erros:** 400 com `ProblemDetails` e lista de campos, 404 e 422 com `title` e `detail` em português.
+
+## 6. Estratégia de testes
+
+- **Unitários (Domain.Tests):** um conjunto por calculadora, com os exemplos numéricos dos critérios CA-01 a CA-28. O nome do teste começa com o identificador (`CA15_CompraNoDiaDoFechamento_EntraNaFaturaDoMes`).
+- **Integração (Api.Tests):** um teste de caminho feliz por endpoint, com banco em memória do EF Core ou SQLite, e um teste por regra que retorna 422.
+- **Gabarito:** um teste que importa uma planilha de exemplo (fictícia, C-23) e compara os totais com valores esperados calculados na planilha (CA-12).
+- **Relógio fixo:** todos os testes de alerta usam um `FakeClock`.
+
+## 7. Riscos
+
+| # | Risco | Como lidar |
+|---|---|---|
+| R-01 | Regras de fechamento de fatura variam por banco (dia do fechamento, compras no dia). | Regra isolada em `FaturaCalculator`, com testes. Conferir com os cartões reais (PA-10). |
+| R-02 | Sem login, qualquer pessoa com acesso à rede vê tudo. | C-29: só ambiente privado. Autenticação fica para a próxima versão. |
+| R-03 | O bloqueio de saldo negativo pode atrapalhar o planejamento antecipado. | Exceções de crédito e séries (RN-19) e confirmação do PA-09. |
+| R-04 | A importação depende do layout da planilha. | Ler pelos nomes das abas e dos cabeçalhos, e devolver relatório claro de linhas ignoradas. |
+| R-05 | Recorrentes sem data final só existem até o fim do ano gerado, então o Comprometido não vê o futuro além disso. | Comportamento documentado na RN-11. A virada de ano estende a série. |
+| R-06 | Gabarito só vale com cartões sem dias cadastrados (compatibilidade). | Declarado em C-17 e CA-12. |
+| R-07 | Calcular tudo em memória pode ficar lento depois de muitos anos. | Medir ao final de cada tarefa de saldo. Se passar de 500 ms, cachear saldos de anos fechados. |
