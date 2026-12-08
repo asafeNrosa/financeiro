@@ -10,8 +10,8 @@ namespace Financeiro.Domain.Services;
 /// <item>O valor da série é o valor de cada mês ou de cada parcela; nunca é dividido.</item>
 /// <item>Parcelada: gera <c>TotalParcelas</c> saídas, uma por mês a partir do mês de
 /// <c>DataInicio</c>, atravessando anos quando preciso (B-02), com <c>NumeroParcela</c> 1, 2, 3...</item>
-/// <item>Recorrente: uma saída por mês a partir de <c>DataInicio</c>, até o mês de <c>DataFim</c>
-/// (inclusive) ou, sem data final, até dezembro de <c>ateAno</c>.</item>
+/// <item>Recorrente (D-08, RN-18): uma saída por mês a partir de <c>DataInicio</c>, até o que vier
+/// antes: o mês de <c>DataFim</c> (inclusive) ou dezembro de <c>ateAno</c>.</item>
 /// <item><c>aPartirDe</c> indica o primeiro mês a gerar (padrão: mês de <c>DataInicio</c>), para a
 /// virada de ano estender recorrentes sem repetir meses.</item>
 /// <item>Data e vencimento usam o <c>DiaVencimento</c> da série; dia maior que o último dia do mês
@@ -56,7 +56,8 @@ public static class GeradorDeSeries
         serie.Tipo switch
         {
             TipoSerie.Parcelada => primeiroMesDaSerie.AddMonths(TotalParcelasValido(serie) - 1),
-            TipoSerie.Recorrente when serie.DataFim is { } dataFim => PrimeiroDiaDoMes(dataFim),
+            TipoSerie.Recorrente when serie.DataFim is { } dataFim
+                && PrimeiroDiaDoMes(dataFim) < new DateOnly(ateAno, 12, 1) => PrimeiroDiaDoMes(dataFim),
             TipoSerie.Recorrente => new DateOnly(ateAno, 12, 1),
             _ => throw new DomainException("tipo", "Tipo de série desconhecido."),
         };

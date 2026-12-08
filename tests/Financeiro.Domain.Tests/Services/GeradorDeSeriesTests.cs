@@ -104,6 +104,46 @@ public class GeradorDeSeriesTests
     }
 
     [Fact]
+    public void D08_RecorrenteComDataFimEm2029EAteAno2027_GeraSoAteDezembroDe2027()
+    {
+        var serie = Recorrente(120m, D(2027, 1, 10), fim: D(2029, 8, 1));
+
+        var saidas = GeradorDeSeries.Gerar(serie, ateAno: 2027);
+
+        Assert.Equal(MesesEsperados(2027, 1, 12), Meses(saidas));
+    }
+
+    [Fact]
+    public void D08_RecorrenteComDataFimEmJunhoEAteAno2027_GeraSoAteJunho()
+    {
+        var serie = Recorrente(120m, D(2027, 1, 10), fim: D(2027, 6, 30));
+
+        var saidas = GeradorDeSeries.Gerar(serie, ateAno: 2027);
+
+        Assert.Equal(MesesEsperados(2027, 1, 6), Meses(saidas));
+    }
+
+    [Fact]
+    public void D08_APartirDeJaneiro2028ComDataFimEmMarco2028_GeraJaneiroAMarco()
+    {
+        var serie = Recorrente(120m, D(2027, 1, 10), fim: D(2028, 3, 15));
+
+        var saidas = GeradorDeSeries.Gerar(serie, ateAno: 2028, aPartirDe: D(2028, 1, 1));
+
+        Assert.Equal(MesesEsperados(2028, 1, 3), Meses(saidas));
+    }
+
+    [Fact]
+    public void D08_APartirDeJaneiro2028ComDataFimEm2027_NaoGeraNada()
+    {
+        var serie = Recorrente(120m, D(2027, 1, 10), fim: D(2027, 9, 1));
+
+        var saidas = GeradorDeSeries.Gerar(serie, ateAno: 2028, aPartirDe: D(2028, 1, 1));
+
+        Assert.Empty(saidas);
+    }
+
+    [Fact]
     public void RF07_RecorrenteComecandoNoMeioDoAno_GeraDoMesDeInicioADezembro()
     {
         var serie = Recorrente(120m, D(2027, 8, 20), diaVencimento: 20);
