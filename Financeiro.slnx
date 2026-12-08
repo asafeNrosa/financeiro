@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Financeiro.Api/Financeiro.Api.csproj" />
+    <Project Path="src/Financeiro.Application/Financeiro.Application.csproj" />
+    <Project Path="src/Financeiro.Domain/Financeiro.Domain.csproj" />
+    <Project Path="src/Financeiro.Infrastructure/Financeiro.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Financeiro.Api.Tests/Financeiro.Api.Tests.csproj" />
+    <Project Path="tests/Financeiro.Domain.Tests/Financeiro.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
