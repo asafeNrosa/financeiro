@@ -23,24 +23,24 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-01 | Criar a solution com os 4 projetos de código e os 2 de teste, com as referências entre eles, e o `appsettings.Example.json` (sem senha) na API | D-02, C-06, C-31 | — | `dotnet build` passa sem erros e sem warnings, e o projeto Domain não tem nenhuma `ProjectReference` | ☑ |
-| T-02 | Criar `IClock` (fuso America/Sao_Paulo) e `FakeClock` para testes | C-30, D-13 | T-01 | Teste unitário mostra que `FakeClock` devolve a data configurada | ☑ |
-| T-03 | Configurar a API com tratamento global de erros em `ProblemDetails` (400, 404, 422) e endpoint `GET /api/saude` | C-15, D-19 | T-01 | Teste de integração: `/api/saude` devolve 200; uma exceção de validação devolve 400 com `ProblemDetails` | ☑ |
+| T-01 | Criar a solution com os 4 projetos de código e os 2 de teste, com as referências entre eles, e o `appsettings.Example.json` (sem senha) na API | D-02, C-06, C-31 | — | `dotnet build` passa sem erros e sem warnings, e o projeto Domain não tem nenhuma `ProjectReference` | ✔ |
+| T-02 | Criar `IClock` (fuso America/Sao_Paulo) e `FakeClock` para testes | C-30, D-13 | T-01 | Teste unitário mostra que `FakeClock` devolve a data configurada | ✔ |
+| T-03 | Configurar a API com tratamento global de erros em `ProblemDetails` (400, 404, 422) e endpoint `GET /api/saude` | C-15, D-19 | T-01 | Teste de integração: `/api/saude` devolve 200; uma exceção de validação devolve 400 com `ProblemDetails` | ✔ |
 
 ## Fase 1 — Regras do Domínio (sem banco, sem HTTP)
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-04 | Criar enums e entidades do Domínio (`Pessoa`, `FormaPagamento`, `Saida`, `Entrada`, `DepositoCofrinho`, `Transferencia`, `Cofrinho`, `Cartao`, `SerieSaida`) com validação de valor maior que zero | D-06, D-07, B-03, C-10 | T-01 | Teste unitário: valor zero ou negativo é recusado; valores usam `decimal` | ☑ |
-| T-05 | `ResponsavelResolver`: descobrir o responsável pela forma de pagamento | RN-01, CA-04 | T-04 | Testes: "PIX Asafe" → Asafe; "A definir", Boleto e Dinheiro → sem responsável | ☑ |
-| T-06 | `SaldoCofrinhoCalculator` com percentual da meta | RN-06, RN-07 | T-04 | Teste: saldo = inicial + depósitos − saídas; meta 0 → percentual 0 | ☑ |
-| T-07 | `SaldoContaCalculator` (entradas, saídas, depósitos, transferências, faturas por vencimento) | RN-02, RN-03, RN-05, CA-01, CA-03 | T-04, T-05 | Testes CA-01 e CA-03 passam; total do casal não muda em depósito e transferência | ☑ |
-| T-08 | Saída paga com cofrinho não altera contas; cofrinho compartilhado usa a pessoa informada | RN-04, RN-20, CA-02 | T-06, T-07 | Teste CA-02 passa | ☑ |
-| T-09 | `FaturaCalculator`: fatura de referência e data de vencimento de uma compra no crédito | RN-08, B-11, PA-10, CA-15 a CA-18 | T-04 | Testes CA-15, CA-16, CA-17 e CA-18 passam | ☑ |
-| T-10 | `FaturaCalculator`: modo de compatibilidade para cartão sem dias | RN-08, D-10, C-17 | T-09 | Teste: cartão sem dias → vencimento = data da compra | ☑ |
-| T-11 | `GeradorDeSeries`: gerar saídas de recorrente e parcelada, inclusive em anos seguintes | RF-07, B-02, CA-05, CA-27 | T-04 | Testes CA-05 e CA-27 passam | ☑ |
-| T-12 | `SaldoGuard`: bloquear saída, depósito e transferência que deixariam a origem negativa, com as exceções de crédito e série | RN-19, PA-09, CA-21 a CA-23 | T-07, T-06 | Testes CA-21, CA-22 e CA-23 passam | ☑ |
-| T-13 | `AlertaCalculator`: vencida (vermelho), vence em 3 dias (amarelo) e saldo negativo | RN-17, PA-11, CA-19 | T-02, T-07 | Teste CA-19 com `FakeClock`; conta que vence hoje e em até 3 dias vira amarelo | ☑ |
+| T-04 | Criar enums e entidades do Domínio (`Pessoa`, `FormaPagamento`, `Saida`, `Entrada`, `DepositoCofrinho`, `Transferencia`, `Cofrinho`, `Cartao`, `SerieSaida`) com validação de valor maior que zero | D-06, D-07, B-03, C-10 | T-01 | Teste unitário: valor zero ou negativo é recusado; valores usam `decimal` | ✔ |
+| T-05 | `ResponsavelResolver`: descobrir o responsável pela forma de pagamento | RN-01, CA-04 | T-04 | Testes: "PIX Asafe" → Asafe; "A definir", Boleto e Dinheiro → sem responsável | ✔ |
+| T-06 | `SaldoCofrinhoCalculator` com percentual da meta | RN-06, RN-07 | T-04 | Teste: saldo = inicial + depósitos − saídas; meta 0 → percentual 0 | ✔ |
+| T-07 | `SaldoContaCalculator` (entradas, saídas, depósitos, transferências, faturas por vencimento) | RN-02, RN-03, RN-05, CA-01, CA-03 | T-04, T-05 | Testes CA-01 e CA-03 passam; total do casal não muda em depósito e transferência | ✔ |
+| T-08 | Saída paga com cofrinho não altera contas; cofrinho compartilhado usa a pessoa informada | RN-04, RN-20, CA-02 | T-06, T-07 | Teste CA-02 passa | ✔ |
+| T-09 | `FaturaCalculator`: fatura de referência e data de vencimento de uma compra no crédito | RN-08, B-11, PA-10, CA-15 a CA-18 | T-04 | Testes CA-15, CA-16, CA-17 e CA-18 passam | ✔ |
+| T-10 | `FaturaCalculator`: modo de compatibilidade para cartão sem dias | RN-08, D-10, C-17 | T-09 | Teste: cartão sem dias → vencimento = data da compra | ✔ |
+| T-11 | `GeradorDeSeries`: gerar saídas de recorrente e parcelada, inclusive em anos seguintes | RF-07, B-02, CA-05, CA-27 | T-04 | Testes CA-05 e CA-27 passam | ✔ |
+| T-12 | `SaldoGuard`: bloquear saída, depósito e transferência que deixariam a origem negativa, com as exceções de crédito e série | RN-19, PA-09, CA-21 a CA-23 | T-07, T-06 | Testes CA-21, CA-22 e CA-23 passam | ✔ |
+| T-13 | `AlertaCalculator`: vencida (vermelho), vence em 3 dias (amarelo) e saldo negativo | RN-17, PA-11, CA-19 | T-02, T-07 | Teste CA-19 com `FakeClock`; conta que vence hoje e em até 3 dias vira amarelo | ✔ |
 | T-14 | `ComprometidoCalculator`: financiamento, renegociações e faturas após a posição escolhida, em qualquer ano | RN-11, CA-06 | T-07, T-09 | Teste CA-06 passa (R$ 3.531,36 das 6 parcelas da moto) | ✔ |
 | T-15 | `PainelCalculator`: Disponível, Reservado, Patrimônio, Saldo livre | RN-09, RN-10, RN-12, RN-13, CA-07, CA-08 | T-07, T-06, T-14 | Testes CA-07 e CA-08 passam | ✔ |
 
