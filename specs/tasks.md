@@ -41,7 +41,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-11 | `GeradorDeSeries`: gerar saídas de recorrente e parcelada, inclusive em anos seguintes | RF-07, B-02, CA-05, CA-27 | T-04 | Testes CA-05 e CA-27 passam | ☑ |
 | T-12 | `SaldoGuard`: bloquear saída, depósito e transferência que deixariam a origem negativa, com as exceções de crédito e série | RN-19, PA-09, CA-21 a CA-23 | T-07, T-06 | Testes CA-21, CA-22 e CA-23 passam | ☑ |
 | T-13 | `AlertaCalculator`: vencida (vermelho), vence em 3 dias (amarelo) e saldo negativo | RN-17, PA-11, CA-19 | T-02, T-07 | Teste CA-19 com `FakeClock`; conta que vence hoje e em até 3 dias vira amarelo | ☑ |
-| T-14 | `ComprometidoCalculator`: financiamento, renegociações e faturas após a posição escolhida, em qualquer ano | RN-11, CA-06 | T-07, T-09 | Teste CA-06 passa (R$ 3.531,36 das 6 parcelas da moto) | ☐ |
+| T-14 | `ComprometidoCalculator`: financiamento, renegociações e faturas após a posição escolhida, em qualquer ano | RN-11, CA-06 | T-07, T-09 | Teste CA-06 passa (R$ 3.531,36 das 6 parcelas da moto) | ✔ |
 | T-15 | `PainelCalculator`: Disponível, Reservado, Patrimônio, Saldo livre | RN-09, RN-10, RN-12, RN-13, CA-07, CA-08 | T-07, T-06, T-14 | Testes CA-07 e CA-08 passam | ☐ |
 
 ## Fase 2 — Persistência
