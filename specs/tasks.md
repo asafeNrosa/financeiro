@@ -58,7 +58,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-18 | Categorias: carga inicial (13 categorias) e endpoints de listar, criar, renomear e desativar | RF-01, B-05 | T-17, T-03 | Testes de integração dos 4 endpoints; categoria desativada não aparece para novo lançamento | ✔ |
 | T-19 | Configuração: ano inicial e saldo inicial das contas, informados uma única vez | RF-04, RN-21 | T-17, T-03 | Teste: segundo `PUT` de saldo inicial em ano diferente do inicial é recusado com 422 | ✔ |
 | T-20 | Cofrinhos: criar, editar, desativar e excluir, com os 8 iniciais | RF-03, B-04, CA-11 | T-17, T-06 | Teste CA-11 passa; endpoint de saldo devolve saldo e percentual | ✔ |
-| T-21 | Cartões: criar e editar com dia de fechamento e vencimento (1 a 31) | RF-05, H-15 | T-17, T-09 | Teste: dia 0 ou 32 é recusado com 400; cartão sem dias é aceito | ☐ |
+| T-21 | Cartões: criar e editar com dia de fechamento e vencimento (1 a 31) | RF-05, H-15 | T-17, T-09 | Teste: dia 0 ou 32 é recusado com 400; cartão sem dias é aceito | ✔ |
 
 ## Fase 4 — Movimentos
 

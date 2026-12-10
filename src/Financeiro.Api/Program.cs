@@ -1,5 +1,6 @@
 using Financeiro.Api.Endpoints;
 using Financeiro.Api.Errors;
+using Financeiro.Application.Cartoes;
 using Financeiro.Application.Categorias;
 using Financeiro.Application.Cofrinhos;
 using Financeiro.Application.Configuracoes;
@@ -15,6 +16,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddScoped<CategoriaService>();
 builder.Services.AddScoped<ConfiguracaoService>();
 builder.Services.AddScoped<CofrinhoService>();
+builder.Services.AddScoped<CartaoService>();
 
 var app = builder.Build();
 
@@ -26,5 +28,6 @@ api.MapHealthEndpoints();
 api.MapCategoriaEndpoints();
 api.MapConfiguracaoEndpoints();
 api.MapCofrinhoEndpoints();
+api.MapCartaoEndpoints();
 
 app.Run();

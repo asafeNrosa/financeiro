@@ -10,6 +10,12 @@ internal sealed class CartaoConfiguration : IEntityTypeConfiguration<Cartao>
     {
         builder.ToTable("Cartao");
         builder.HasKey(x => x.Id);
-        builder.Property(x => x.Nome).HasMaxLength(MovimentoConstraints.NomeMaxLength).IsRequired();
+        builder.Property(x => x.Nome)
+            .HasMaxLength(Cartao.NomeMaxLength)
+            .UseCollation(CategoriaConfiguration.NomeCollation)
+            .IsRequired();
+
+        // D-28: o nome não se repete para a mesma pessoa (sem diferenciar maiúsculas nem acentos).
+        builder.HasIndex(x => new { x.Pessoa, x.Nome }).IsUnique();
     }
 }

@@ -46,12 +46,16 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("utf8mb4_uca1400_ai_ci");
 
                     b.Property<int>("Pessoa")
                         .HasColumnType("int");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("Pessoa", "Nome")
+                        .IsUnique();
 
                     b.ToTable("Cartao", (string)null);
                 });
