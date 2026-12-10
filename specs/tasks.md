@@ -40,7 +40,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-10 | `FaturaCalculator`: modo de compatibilidade para cartão sem dias | RN-08, D-10, C-17 | T-09 | Teste: cartão sem dias → vencimento = data da compra | ☑ |
 | T-11 | `GeradorDeSeries`: gerar saídas de recorrente e parcelada, inclusive em anos seguintes | RF-07, B-02, CA-05, CA-27 | T-04 | Testes CA-05 e CA-27 passam | ☑ |
 | T-12 | `SaldoGuard`: bloquear saída, depósito e transferência que deixariam a origem negativa, com as exceções de crédito e série | RN-19, PA-09, CA-21 a CA-23 | T-07, T-06 | Testes CA-21, CA-22 e CA-23 passam | ☑ |
-| T-13 | `AlertaCalculator`: vencida (vermelho), vence em 3 dias (amarelo) e saldo negativo | RN-17, PA-11, CA-19 | T-02, T-07 | Teste CA-19 com `FakeClock`; conta que vence hoje e em até 3 dias vira amarelo | ☐ |
+| T-13 | `AlertaCalculator`: vencida (vermelho), vence em 3 dias (amarelo) e saldo negativo | RN-17, PA-11, CA-19 | T-02, T-07 | Teste CA-19 com `FakeClock`; conta que vence hoje e em até 3 dias vira amarelo | ☑ |
 | T-14 | `ComprometidoCalculator`: financiamento, renegociações e faturas após a posição escolhida, em qualquer ano | RN-11, CA-06 | T-07, T-09 | Teste CA-06 passa (R$ 3.531,36 das 6 parcelas da moto) | ☐ |
 | T-15 | `PainelCalculator`: Disponível, Reservado, Patrimônio, Saldo livre | RN-09, RN-10, RN-12, RN-13, CA-07, CA-08 | T-07, T-06, T-14 | Testes CA-07 e CA-08 passam | ☐ |
 
@@ -68,7 +68,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-23 | Saídas únicas: criar e listar, com `SaldoGuard` e cálculo da fatura quando a forma é crédito | RF-06, RN-19, RN-08, CA-10, CA-21 | T-12, T-09, T-17 | Testes CA-10 e CA-21; compra no crédito grava `FaturaReferencia` e `FaturaVencimento`; saída com cofrinho compartilhado sem pessoa retorna 400 (o serviço usa `Saida.CriarPagaComCofrinho`) | ☐ |
 | T-24 | Saídas por série: criar recorrente e parcelada exigindo data de vencimento | RF-07, RF-08, CA-05, CA-20 | T-11, T-23 | Testes CA-05 e CA-20 passam pela API; as saídas geradas têm o `SerieId` da série já gravada (nunca 0) | ☐ |
 | T-25 | Editar e excluir lançamento de série com escopo "só esta" ou "esta e as próximas" | RF-12, B-06 | T-24 | Teste: excluir "esta e as próximas" remove as parcelas seguintes e mantém as anteriores | ☐ |
-| T-26 | Marcar conta fixa como paga | RF-08, RN-17, B-12, CA-19, CA-28 | T-24, T-13 | Testes: CA-28 devolve 422; ao pagar, o alerta vermelho some | ☐ |
+| T-26 | Marcar conta fixa como paga | RF-08, RN-17, B-12, CA-19, CA-28 | T-24, T-13 | Testes: CA-28 devolve 422; ao pagar, o alerta vermelho some; no teste CA19, a marcação de paga por reflexão é substituída pelo método real de marcar como paga | ☐ |
 | T-27 | Depósito em cofrinho, com conta de origem obrigatória no compartilhado | RF-10, RF-13, RN-20, CA-01, CA-26 | T-12, T-20 | Testes CA-01 e CA-26 passam pela API | ☐ |
 | T-28 | Transferências entre Ari e Asafe | RF-11, RN-05, B-07, CA-03 | T-12, T-17 | Teste CA-03 e teste de transferência para a mesma pessoa (recusada) | ☐ |
 | T-29 | Faturas: listar por cartão e mês, e marcar fatura como paga | RF-18, D-11, PA-12 | T-23, T-21 | Teste: fatura mostra total, fechamento e vencimento; pagar tira o alerta, mas não muda o saldo | ☐ |

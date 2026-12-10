@@ -32,4 +32,15 @@ internal static class Guard
 
         return dia;
     }
+
+    /// <summary>D-09: mês de referência de fatura é guardado como o primeiro dia do mês.</summary>
+    public static DateOnly PrimeiroDiaDoMes(DateOnly data, string campo)
+    {
+        if (data.Day != 1)
+        {
+            throw new DomainException(campo, "O mês de referência deve ser o primeiro dia do mês.");
+        }
+
+        return data;
+    }
 }
