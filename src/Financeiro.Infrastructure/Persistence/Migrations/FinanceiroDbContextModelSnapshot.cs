@@ -198,7 +198,8 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.Property<string>("Nome")
                         .IsRequired()
                         .HasMaxLength(100)
-                        .HasColumnType("varchar(100)");
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("utf8mb4_uca1400_ai_ci");
 
                     b.Property<string>("Objetivo")
                         .HasMaxLength(200)
@@ -213,7 +214,92 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
                     b.ToTable("Cofrinho", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Cofrinho Ari - Dia a dia",
+                            SaldoInicial = 0m,
+                            Titular = 1
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Cofrinho Ari - Cartão",
+                            SaldoInicial = 0m,
+                            Titular = 1
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Cofrinho Ari - Guardado",
+                            SaldoInicial = 0m,
+                            Titular = 1
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Cofrinho Asafe - Carro",
+                            SaldoInicial = 0m,
+                            Titular = 2
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Cofrinho Asafe - Escondido",
+                            SaldoInicial = 0m,
+                            Titular = 2
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Compartilhado 1",
+                            SaldoInicial = 0m,
+                            Titular = 3
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Cofrinho Nubank",
+                            SaldoInicial = 0m,
+                            Titular = 2
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Ativo = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Meta = 0m,
+                            Nome = "Cofrinho Compartilhado 2",
+                            SaldoInicial = 0m,
+                            Titular = 3
+                        });
                 });
 
             modelBuilder.Entity("Financeiro.Domain.Entities.Configuracao", b =>

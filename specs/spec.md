@@ -60,7 +60,7 @@ Sucesso significa: com os mesmos dados da planilha, o sistema mostra os mesmos s
 **Cadastros**
 - RF-01. O sistema tem as categorias: Casa, Veículos, Financiamento, Renegociações, Previdência & Seguros, Assinaturas, Igreja, Missões, Lazer, Presentes, Extras, Saúde e Alimentação. (Abastecimentos faz parte de Veículos.) O usuário pode criar, renomear e desativar categorias.
 - RF-02. O sistema tem as formas de pagamento: PIX, Débito, Crédito, VR, VT, Dinheiro, Boleto / Débito automático e "A definir". PIX, Débito, Crédito, VR e VT existem **por pessoa** (por exemplo, "Crédito Ari").
-- RF-03. Cada **cofrinho** tem nome, titular (Ari, Asafe ou Compartilhado), objetivo, saldo inicial e meta. Cofrinhos iniciais: Ari - Dia a dia, Ari - Cartão, Ari - Guardado, Asafe - Carro, Asafe - Escondido, e 3 livres.
+- RF-03. Cada **cofrinho** tem nome, titular (Ari, Asafe ou Compartilhado), objetivo, saldo inicial e meta. Cofrinhos iniciais (8), com os nomes da planilha: Cofrinho Ari - Dia a dia, Cofrinho Ari - Cartão e Cofrinho Ari - Guardado (titular Ari); Cofrinho Asafe - Carro e Cofrinho Asafe - Escondido (titular Asafe), com o titular dado pelo nome; e os 3 livres: Compartilhado 1 (titular Compartilhado), Cofrinho Nubank (titular Asafe) e Cofrinho Compartilhado 2 (titular Compartilhado). Todos os cofrinhos, inclusive os iniciais, podem ser renomeados.
 - RF-04. Cada pessoa tem **saldo inicial** da conta, informado uma única vez, na data de início de uso (01/01/2027).
 - RF-05. Cada **cartão de crédito** pertence a uma pessoa e tem nome, **dia de fechamento** e **dia de vencimento** da fatura. O usuário pode cadastrar e editar o seu cartão. Um cartão sem os dois dias preenchidos usa a regra de compatibilidade da RN-08.
 

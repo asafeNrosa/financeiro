@@ -1,6 +1,7 @@
 using Financeiro.Api.Endpoints;
 using Financeiro.Api.Errors;
 using Financeiro.Application.Categorias;
+using Financeiro.Application.Cofrinhos;
 using Financeiro.Application.Configuracoes;
 using Financeiro.Infrastructure;
 
@@ -13,6 +14,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 // Serviços de aplicação: o Program.cs é a raiz de composição (D-25).
 builder.Services.AddScoped<CategoriaService>();
 builder.Services.AddScoped<ConfiguracaoService>();
+builder.Services.AddScoped<CofrinhoService>();
 
 var app = builder.Build();
 
@@ -23,5 +25,6 @@ var api = app.MapGroup("/api");
 api.MapHealthEndpoints();
 api.MapCategoriaEndpoints();
 api.MapConfiguracaoEndpoints();
+api.MapCofrinhoEndpoints();
 
 app.Run();
