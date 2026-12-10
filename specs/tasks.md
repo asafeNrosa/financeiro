@@ -64,7 +64,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-22 | Entradas: criar, listar, editar e excluir (sem recorrência) | RF-09, RN-14 | T-17, T-03 | Testes de integração dos 4 endpoints; valor zero retorna 400 | ☐ |
+| T-22 | Entradas: criar, listar, editar e excluir (sem recorrência) | RF-09, RN-14 | T-17, T-03 | Testes de integração dos 4 endpoints; valor zero retorna 400 | ✔ |
 | T-23 | Saídas únicas: criar e listar, com `SaldoGuard` e cálculo da fatura quando a forma é crédito | RF-06, RN-19, RN-08, CA-10, CA-21 | T-12, T-09, T-17 | Testes CA-10 e CA-21; compra no crédito grava `FaturaReferencia` e `FaturaVencimento`; saída com cofrinho compartilhado sem pessoa retorna 400 (o serviço usa `Saida.CriarPagaComCofrinho`) | ☐ |
 | T-24 | Saídas por série: criar recorrente e parcelada exigindo data de vencimento | RF-07, RF-08, CA-05, CA-20 | T-11, T-23 | Testes CA-05 e CA-20 passam pela API; as saídas geradas têm o `SerieId` da série já gravada (nunca 0) | ☐ |
 | T-25 | Editar e excluir lançamento de série com escopo "só esta" ou "esta e as próximas" | RF-12, B-06 | T-24 | Teste: excluir "esta e as próximas" remove as parcelas seguintes e mantém as anteriores | ☐ |
