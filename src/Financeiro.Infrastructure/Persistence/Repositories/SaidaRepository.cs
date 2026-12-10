@@ -13,6 +13,32 @@ internal sealed class SaidaRepository(FinanceiroDbContext context) : EfRepositor
         await SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Saida>> ListDaSerieAsync(
+        int serieId, DateOnly aPartirDe, CancellationToken cancellationToken = default) =>
+        await Context.Saidas
+            .Where(s => s.SerieId == serieId && s.Data >= aPartirDe)
+            .OrderBy(s => s.Data)
+            .ThenBy(s => s.Id)
+            .ToListAsync(cancellationToken);
+
+    public Task UpdateAsync(Saida entity, CancellationToken cancellationToken = default) =>
+        SaveChangesAsync(cancellationToken);
+
+    public Task UpdateRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default) =>
+        SaveChangesAsync(cancellationToken);
+
+    public async Task DeleteAsync(Saida entity, CancellationToken cancellationToken = default)
+    {
+        Context.Saidas.Remove(entity);
+        await SaveChangesAsync(cancellationToken);
+    }
+
+    public async Task DeleteRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default)
+    {
+        Context.Saidas.RemoveRange(entities);
+        await SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Saida>> ListAsync(
         DateOnly? de = null,
         DateOnly? ate = null,

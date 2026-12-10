@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Financeiro.Api.Endpoints;
 
-/// <summary>RF-06, RN-08 e RN-19: criar e listar saídas únicas (D-31); RF-07 e RF-08: criar séries (D-33). Só chamam o serviço (C-07).</summary>
+/// <summary>RF-06, RN-08 e RN-19: criar e listar saídas únicas (D-31); RF-07 e RF-08: criar séries (D-33); RF-12 e B-06: editar e excluir (D-35). Só chamam o serviço (C-07).</summary>
 public static class SaidaEndpoints
 {
     public static RouteGroupBuilder MapSaidaEndpoints(this RouteGroupBuilder api)
@@ -28,6 +28,17 @@ public static class SaidaEndpoints
             request.EhSerie
                 ? TypedResults.Created((string?)null, await service.CriarSerieAsync(request, cancellationToken))
                 : TypedResults.Created((string?)null, await service.CriarAsync(request, cancellationToken)));
+
+        // D-35: escopo somente-esta (padrão) ou esta-e-proximas, lido e validado pelo serviço.
+        saidas.MapPut("/{id:int}", async (
+            SaidaService service, int id, string? escopo, SaidaRequest request, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await service.EditarAsync(id, escopo, request, cancellationToken)));
+
+        saidas.MapDelete("/{id:int}", async (SaidaService service, int id, string? escopo, CancellationToken cancellationToken) =>
+        {
+            await service.ExcluirAsync(id, escopo, cancellationToken);
+            return TypedResults.NoContent();
+        });
 
         return api;
     }

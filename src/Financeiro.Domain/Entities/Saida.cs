@@ -107,4 +107,28 @@ public sealed class Saida
             numeroParcela: numeroParcela,
             origemImportacao: origemImportacao);
     }
+
+    /// <summary>
+    /// RF-12 e D-35: edita a saída com os dados de <paramref name="novosDados"/>, uma saída montada por
+    /// <see cref="Criar"/> ou <see cref="CriarPagaComCofrinho"/> (que já validaram os valores). Troca data, categoria,
+    /// descrição, valor, forma, pessoa, cartão, cofrinho, pessoa do cofrinho, vencimento e fatura; mantém o <c>Id</c>,
+    /// o <c>CriadoEm</c>, a situação e a data de pagamento, a série, o número da parcela e a origem da importação.
+    /// </summary>
+    public void Editar(Saida novosDados)
+    {
+        ArgumentNullException.ThrowIfNull(novosDados);
+
+        Data = novosDados.Data;
+        CategoriaId = novosDados.CategoriaId;
+        Descricao = novosDados.Descricao;
+        Valor = novosDados.Valor;
+        FormaPagamento = novosDados.FormaPagamento;
+        Pessoa = novosDados.Pessoa;
+        CartaoId = novosDados.CartaoId;
+        CofrinhoId = novosDados.CofrinhoId;
+        PessoaCofrinhoCompartilhado = novosDados.PessoaCofrinhoCompartilhado;
+        Vencimento = novosDados.Vencimento;
+        FaturaReferencia = novosDados.FaturaReferencia;
+        FaturaVencimento = novosDados.FaturaVencimento;
+    }
 }

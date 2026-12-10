@@ -15,6 +15,24 @@ public interface ISaidaRepository
     /// <summary>Grava várias saídas novas de uma vez (D-33: as saídas geradas por uma série). Ao voltar, os <c>Id</c> estão preenchidos.</summary>
     Task AddRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default);
 
+    /// <summary>
+    /// D-35: saídas da série com data a partir de <paramref name="aPartirDe"/> (inclusive), ordenadas por data e id,
+    /// lidas para serem alteradas ou excluídas por este repositório.
+    /// </summary>
+    Task<IReadOnlyList<Saida>> ListDaSerieAsync(int serieId, DateOnly aPartirDe, CancellationToken cancellationToken = default);
+
+    /// <summary>Grava as mudanças de uma saída lida por este repositório (D-35).</summary>
+    Task UpdateAsync(Saida entity, CancellationToken cancellationToken = default);
+
+    /// <summary>Grava as mudanças de várias saídas lidas por este repositório, numa só gravação (D-35).</summary>
+    Task UpdateRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default);
+
+    /// <summary>Exclui uma saída lida por este repositório (D-35).</summary>
+    Task DeleteAsync(Saida entity, CancellationToken cancellationToken = default);
+
+    /// <summary>Exclui várias saídas lidas por este repositório, numa só gravação (D-35).</summary>
+    Task DeleteRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default);
+
     /// <summary>Devolve a saída com o <paramref name="id"/> informado, ou <c>null</c> se não existir.</summary>
     Task<Saida?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 

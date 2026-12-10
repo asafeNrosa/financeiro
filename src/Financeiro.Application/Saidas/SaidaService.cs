@@ -13,7 +13,7 @@ namespace Financeiro.Application.Saidas;
 /// RF-07 e RF-08: criar séries recorrentes e parceladas (D-33), geradas pelo <see cref="GeradorDeSeries"/>
 /// e gravadas numa única transação (<see cref="IUnitOfWork"/>).
 /// </summary>
-public sealed class SaidaService(
+public sealed partial class SaidaService(
     ISaidaRepository saidas,
     ICategoriaRepository categorias,
     ICartaoRepository cartoes,
@@ -246,9 +246,24 @@ public sealed class SaidaService(
         }
     }
 
-    private static Saida CriarSaida(SaidaRequest request, string descricao, FormaPagamento forma, Cartao? cartao, Cofrinho? cofrinho)
+    private static Saida CriarSaida(SaidaRequest request, string descricao, FormaPagamento forma, Cartao? cartao, Cofrinho? cofrinho) =>
+        MontarSaida(request, descricao, forma, cartao, cofrinho, request.Data!.Value, request.Vencimento, faturaMantida: null);
+
+    /// <summary>
+    /// Monta uma saída com os dados do corpo, na <paramref name="data"/> e com o <paramref name="vencimento"/> informados
+    /// (na criação, os do corpo; na edição de série, os da ocorrência, D-35). No crédito, usa a
+    /// <paramref name="faturaMantida"/> ou, sem ela, calcula a fatura da data com os dias atuais do cartão (D-09).
+    /// </summary>
+    private static Saida MontarSaida(
+        SaidaRequest request,
+        string descricao,
+        FormaPagamento forma,
+        Cartao? cartao,
+        Cofrinho? cofrinho,
+        DateOnly data,
+        DateOnly? vencimento,
+        FaturaDaCompra? faturaMantida)
     {
-        var data = request.Data!.Value;
         var categoriaId = request.CategoriaId!.Value;
         var valor = request.Valor!.Value;
 
@@ -258,7 +273,7 @@ public sealed class SaidaService(
                 try
                 {
                     return Saida.CriarPagaComCofrinho(
-                        data, categoriaId, descricao, valor, cofrinho!, request.PessoaCofrinho, request.Vencimento);
+                        data, categoriaId, descricao, valor, cofrinho!, request.PessoaCofrinho, vencimento);
                 }
                 catch (DomainException exception) when (exception.Campo == "pessoaCofrinhoCompartilhado")
                 {
@@ -268,17 +283,17 @@ public sealed class SaidaService(
 
             case FormaPagamento.Credito:
                 // RN-08, D-09 e D-10: a fatura é calculada com os dias do cartão no momento da compra.
-                var fatura = FaturaCalculator.Calcular(data, cartao!.DiaFechamento, cartao.DiaVencimento);
+                var fatura = faturaMantida ?? FaturaCalculator.Calcular(data, cartao!.DiaFechamento, cartao.DiaVencimento);
                 return Saida.Criar(
                     data, categoriaId, descricao, valor, forma,
-                    pessoa: cartao.Pessoa,
+                    pessoa: cartao!.Pessoa,
                     cartaoId: cartao.Id,
-                    vencimento: request.Vencimento,
+                    vencimento: vencimento,
                     faturaReferencia: fatura.FaturaReferencia,
                     faturaVencimento: fatura.FaturaVencimento);
 
             default:
-                return Saida.Criar(data, categoriaId, descricao, valor, forma, request.Pessoa, vencimento: request.Vencimento);
+                return Saida.Criar(data, categoriaId, descricao, valor, forma, request.Pessoa, vencimento: vencimento);
         }
     }
 
@@ -286,16 +301,21 @@ public sealed class SaidaService(
     /// D-31: movimentos que o <see cref="SaldoGuard"/> usa. Para o cofrinho, os depósitos e as saídas dele;
     /// para a conta, os saldos iniciais da configuração (zero se ainda não informada, RN-21) e todos os movimentos.
     /// Crédito e saída sem responsável não precisam de movimentos: o guard não os bloqueia.
+    /// Na edição (D-35), <paramref name="saidaIgnoradaId"/> tira a versão antiga da saída do cálculo.
     /// </summary>
-    private async Task<MovimentosRegistrados> MovimentosAsync(Saida saida, Cofrinho? cofrinho, CancellationToken cancellationToken)
+    private async Task<MovimentosRegistrados> MovimentosAsync(
+        Saida saida, Cofrinho? cofrinho, CancellationToken cancellationToken, int? saidaIgnoradaId = null)
     {
+        IReadOnlyCollection<Saida> SemAIgnorada(IReadOnlyList<Saida> lista) =>
+            saidaIgnoradaId is { } ignorada ? lista.Where(s => s.Id != ignorada).ToList() : lista;
+
         if (cofrinho is not null)
         {
             return new MovimentosRegistrados(
                 0m,
                 0m,
                 [],
-                await cofrinhos.ListSaidasAsync(cofrinho.Id, cancellationToken),
+                SemAIgnorada(await cofrinhos.ListSaidasAsync(cofrinho.Id, cancellationToken)),
                 await cofrinhos.ListDepositosAsync(cofrinho.Id, cancellationToken),
                 []);
         }
@@ -311,7 +331,7 @@ public sealed class SaidaService(
             configuracao?.SaldoInicialContaAri ?? 0m,
             configuracao?.SaldoInicialContaAsafe ?? 0m,
             await entradas.ListAsync(null, null, null, cancellationToken),
-            await saidas.ListAsync(cancellationToken: cancellationToken),
+            SemAIgnorada(await saidas.ListAsync(cancellationToken: cancellationToken)),
             await depositos.ListAsync(cancellationToken),
             await transferencias.ListAsync(cancellationToken));
     }

@@ -559,6 +559,21 @@ public sealed class SerieSaidaEndpointTests(TestDatabaseFixture database) : IAsy
         public Task<Saida?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
             inner.GetByIdAsync(id, cancellationToken);
 
+        public Task<IReadOnlyList<Saida>> ListDaSerieAsync(int serieId, DateOnly aPartirDe, CancellationToken cancellationToken = default) =>
+            inner.ListDaSerieAsync(serieId, aPartirDe, cancellationToken);
+
+        public Task UpdateAsync(Saida entity, CancellationToken cancellationToken = default) =>
+            inner.UpdateAsync(entity, cancellationToken);
+
+        public Task UpdateRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default) =>
+            inner.UpdateRangeAsync(entities, cancellationToken);
+
+        public Task DeleteAsync(Saida entity, CancellationToken cancellationToken = default) =>
+            inner.DeleteAsync(entity, cancellationToken);
+
+        public Task DeleteRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default) =>
+            inner.DeleteRangeAsync(entities, cancellationToken);
+
         public Task<IReadOnlyList<Saida>> ListAsync(
             DateOnly? de = null,
             DateOnly? ate = null,

@@ -101,4 +101,30 @@ public sealed class SerieSaida
             cofrinho.Id,
             pessoaCofrinhoCompartilhado);
     }
+
+    /// <summary>
+    /// D-35 ("esta e as próximas"): edita os dados que a série passa às ocorrências futuras, com os valores de
+    /// <paramref name="novosDados"/>, uma série montada por <see cref="Criar"/> ou <see cref="CriarPagaComCofrinho"/>
+    /// (que já validaram os valores). Troca descrição, categoria, valor, forma, pessoa, cartão, cofrinho e pessoa do
+    /// cofrinho; mantém o tipo, o dia de vencimento, a data de início, a data final, o total de parcelas e se está ativa.
+    /// </summary>
+    public void Editar(SerieSaida novosDados)
+    {
+        ArgumentNullException.ThrowIfNull(novosDados);
+
+        Descricao = novosDados.Descricao;
+        CategoriaId = novosDados.CategoriaId;
+        Valor = novosDados.Valor;
+        Forma = novosDados.Forma;
+        Pessoa = novosDados.Pessoa;
+        CartaoId = novosDados.CartaoId;
+        CofrinhoId = novosDados.CofrinhoId;
+        PessoaCofrinhoCompartilhado = novosDados.PessoaCofrinhoCompartilhado;
+    }
+
+    /// <summary>
+    /// D-35: excluir "esta e as próximas" desativa a série, que deixa de gerar saídas (inclusive na virada de ano,
+    /// RN-18). Desativar de novo não muda nada.
+    /// </summary>
+    public void Desativar() => Ativa = false;
 }

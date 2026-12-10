@@ -25,6 +25,7 @@ public class GeradorDeSeriesTests
             Pessoa.Ari, null, diaVencimento, inicio, dataFim: fim));
 
     // A série ainda não tem Id antes de ser gravada; o teste simula uma série já salva.
+    // O Id é gerado pelo banco e não tem método de Domínio (D-35), por isso continua por reflexão.
     private static SerieSaida ComId(SerieSaida serie)
     {
         typeof(SerieSaida).GetProperty(nameof(SerieSaida.Id))!.SetValue(serie, SerieId);
@@ -33,7 +34,7 @@ public class GeradorDeSeriesTests
 
     private static SerieSaida Inativa(SerieSaida serie)
     {
-        typeof(SerieSaida).GetProperty(nameof(SerieSaida.Ativa))!.SetValue(serie, false);
+        serie.Desativar();
         return serie;
     }
 
