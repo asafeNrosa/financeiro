@@ -5,6 +5,7 @@ using Financeiro.Application.Categorias;
 using Financeiro.Application.Cofrinhos;
 using Financeiro.Application.Configuracoes;
 using Financeiro.Application.Entradas;
+using Financeiro.Application.Saidas;
 using Financeiro.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -19,6 +20,7 @@ builder.Services.AddScoped<ConfiguracaoService>();
 builder.Services.AddScoped<CofrinhoService>();
 builder.Services.AddScoped<CartaoService>();
 builder.Services.AddScoped<EntradaService>();
+builder.Services.AddScoped<SaidaService>();
 
 var app = builder.Build();
 
@@ -32,5 +34,6 @@ api.MapConfiguracaoEndpoints();
 api.MapCofrinhoEndpoints();
 api.MapCartaoEndpoints();
 api.MapEntradaEndpoints();
+api.MapSaidaEndpoints();
 
 app.Run();

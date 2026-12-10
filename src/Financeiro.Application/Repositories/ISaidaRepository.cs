@@ -1,4 +1,5 @@
 using Financeiro.Domain.Entities;
+using Financeiro.Domain.Enums;
 
 namespace Financeiro.Application.Repositories;
 
@@ -13,4 +14,17 @@ public interface ISaidaRepository
 
     /// <summary>Devolve a saída com o <paramref name="id"/> informado, ou <c>null</c> se não existir.</summary>
     Task<Saida?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Saídas com data entre <paramref name="de"/> e <paramref name="ate"/> (inclusive; nulo = sem limite) e, quando
+    /// informados, da categoria, da forma e do cartão; ordenadas por data e por id (D-31). Sem nenhum filtro, devolve
+    /// todas as saídas, de qualquer ano (D-05).
+    /// </summary>
+    Task<IReadOnlyList<Saida>> ListAsync(
+        DateOnly? de = null,
+        DateOnly? ate = null,
+        int? categoriaId = null,
+        FormaPagamento? forma = null,
+        int? cartaoId = null,
+        CancellationToken cancellationToken = default);
 }
