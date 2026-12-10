@@ -1,6 +1,8 @@
 using Financeiro.Infrastructure;
 using Financeiro.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
@@ -11,8 +13,9 @@ namespace Financeiro.Api.Tests.Persistence;
 /// T-17: fábrica dos testes de integração com o banco <c>financeiro_test</c> do MariaDB (seção 6 do plano).
 /// A string de conexão vem de <c>ConnectionStrings:FinanceiroTest</c>, lida do user-secrets da Api
 /// ou da variável de ambiente <c>ConnectionStrings__FinanceiroTest</c> (C-31).
-/// Uma vez por execução, apaga todas as tabelas e aplica as migrations (esquema da migração Inicial);
-/// entre os testes, <see cref="ResetAsync"/> esvazia as tabelas. Recusa qualquer banco que não seja
+/// Uma vez por execução, apaga todas as tabelas e aplica as migrations (esquema e carga inicial);
+/// entre os testes, <see cref="ResetAsync"/> apaga só o que os testes criaram e mantém a carga das
+/// migrations, como as 13 categorias da RF-01 (D-25). Recusa qualquer banco que não seja
 /// <c>financeiro_test</c>, para nunca tocar no banco <c>financeiro</c>.
 /// </summary>
 public sealed class TestDatabaseFixture : IAsyncLifetime
@@ -93,12 +96,39 @@ public sealed class TestDatabaseFixture : IAsyncLifetime
         return services.BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
     }
 
-    /// <summary>Esvazia todas as tabelas, menos o histórico de migrations, para isolar um teste do outro.</summary>
+    /// <summary>
+    /// Isola um teste do outro: esvazia as tabelas sem carga inicial e, nas que têm (como <c>Categoria</c>),
+    /// apaga só as linhas criadas pelos testes e devolve as da carga aos valores da migration, sem apagá-las.
+    /// </summary>
     public async Task ResetAsync()
     {
+        var seededTables = GetSeededTables();
         await using var connection = await OpenTestConnectionAsync();
-        var tables = (await GetTablesAsync(connection)).Where(t => t != MigrationsHistoryTable).ToList();
-        await ExecuteWithoutForeignKeyChecksAsync(connection, tables.Select(t => $"TRUNCATE TABLE {Quote(t)};"));
+        var tablesToTruncate = (await GetTablesAsync(connection))
+            .Where(t => t != MigrationsHistoryTable && seededTables.All(s => s.Table != t))
+            .ToList();
+
+        await using var command = new MySqlCommand { Connection = connection };
+        var statements = tablesToTruncate.Select(t => $"TRUNCATE TABLE {Quote(t)};").ToList();
+        foreach (var seeded in seededTables)
+        {
+            statements.Add(seeded.BuildRestoreSql(command));
+        }
+
+        command.CommandText = WithoutForeignKeyChecks(statements);
+        await command.ExecuteNonQueryAsync();
+    }
+
+    /// <summary>Linhas de carga inicial (<c>HasData</c>), lidas do modelo de design usado pelas migrations.</summary>
+    private List<SeededTable> GetSeededTables()
+    {
+        using var context = CreateContext(TimeProvider.System);
+        var model = context.GetService<IDesignTimeModel>().Model;
+
+        return model.GetEntityTypes()
+            .Select(entityType => new SeededTable(entityType, entityType.GetSeedData().ToList()))
+            .Where(seeded => seeded.Rows.Count > 0)
+            .ToList();
     }
 
     private async Task DropAllTablesAsync()
@@ -149,13 +179,58 @@ public sealed class TestDatabaseFixture : IAsyncLifetime
 
     private static async Task ExecuteWithoutForeignKeyChecksAsync(MySqlConnection connection, IEnumerable<string> statements)
     {
-        // FOREIGN_KEY_CHECKS vale só para esta sessão; os comandos usam a mesma conexão.
-        var sql = "SET FOREIGN_KEY_CHECKS = 0; " + string.Join(" ", statements) + " SET FOREIGN_KEY_CHECKS = 1;";
-        await using var command = new MySqlCommand(sql, connection);
+        await using var command = new MySqlCommand(WithoutForeignKeyChecks(statements), connection);
         await command.ExecuteNonQueryAsync();
     }
 
+    /// <summary>FOREIGN_KEY_CHECKS vale só para a sessão; todos os comandos vão na mesma conexão.</summary>
+    private static string WithoutForeignKeyChecks(IEnumerable<string> statements) =>
+        "SET FOREIGN_KEY_CHECKS = 0; " + string.Join(" ", statements) + " SET FOREIGN_KEY_CHECKS = 1;";
+
     private static string Quote(string identifier) => "`" + identifier.Replace("`", "``") + "`";
+
+    /// <summary>Uma tabela com carga inicial e as linhas dela, como estão na migration.</summary>
+    private sealed record SeededTable(IEntityType EntityType, List<IDictionary<string, object?>> Rows)
+    {
+        public string Table => EntityType.GetTableName()!;
+
+        /// <summary>
+        /// Apaga as linhas que não são da carga e grava de novo os valores da carga nas que são
+        /// (<c>INSERT ... ON DUPLICATE KEY UPDATE</c>), sem apagar nenhuma delas.
+        /// </summary>
+        public string BuildRestoreSql(MySqlCommand command)
+        {
+            var key = EntityType.FindPrimaryKey()!.Properties.Single();
+            var properties = EntityType.GetProperties().ToList();
+            var columns = properties.Select(p => Quote(p.GetColumnName())).ToList();
+
+            var keyParameters = new List<string>();
+            var values = new List<string>();
+            foreach (var row in Rows)
+            {
+                var parameters = new List<string>();
+                foreach (var property in properties)
+                {
+                    var name = $"@seed{command.Parameters.Count}";
+                    var value = row[property.Name];
+                    command.Parameters.AddWithValue(name, property.GetValueConverter()?.ConvertToProvider(value) ?? value);
+                    parameters.Add(name);
+                    if (property == key)
+                    {
+                        keyParameters.Add(name);
+                    }
+                }
+
+                values.Add($"({string.Join(", ", parameters)})");
+            }
+
+            var table = Quote(Table);
+            var updates = columns.Where(c => c != Quote(key.GetColumnName())).Select(c => $"{c} = VALUES({c})");
+            return $"DELETE FROM {table} WHERE {Quote(key.GetColumnName())} NOT IN ({string.Join(", ", keyParameters)}); " +
+                   $"INSERT INTO {table} ({string.Join(", ", columns)}) VALUES {string.Join(", ", values)} " +
+                   $"ON DUPLICATE KEY UPDATE {string.Join(", ", updates)};";
+        }
+    }
 }
 
 /// <summary>

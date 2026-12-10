@@ -56,6 +56,127 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.ToTable("Cartao", (string)null);
                 });
 
+            modelBuilder.Entity("Financeiro.Domain.Entities.Categoria", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<bool>("Ativa")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("Nome")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .UseCollation("utf8mb4_uca1400_ai_ci");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Nome")
+                        .IsUnique();
+
+                    b.ToTable("Categoria", (string)null);
+
+                    b.HasData(
+                        new
+                        {
+                            Id = 1,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Casa"
+                        },
+                        new
+                        {
+                            Id = 2,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Veículos"
+                        },
+                        new
+                        {
+                            Id = 3,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Financiamento"
+                        },
+                        new
+                        {
+                            Id = 4,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Renegociações"
+                        },
+                        new
+                        {
+                            Id = 5,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Previdência & Seguros"
+                        },
+                        new
+                        {
+                            Id = 6,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Assinaturas"
+                        },
+                        new
+                        {
+                            Id = 7,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Igreja"
+                        },
+                        new
+                        {
+                            Id = 8,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Missões"
+                        },
+                        new
+                        {
+                            Id = 9,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Lazer"
+                        },
+                        new
+                        {
+                            Id = 10,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Presentes"
+                        },
+                        new
+                        {
+                            Id = 11,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Extras"
+                        },
+                        new
+                        {
+                            Id = 12,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Saúde"
+                        },
+                        new
+                        {
+                            Id = 13,
+                            Ativa = true,
+                            CriadoEm = new DateTime(2026, 12, 10, 0, 0, 0, 0, DateTimeKind.Utc),
+                            Nome = "Alimentação"
+                        });
+                });
+
             modelBuilder.Entity("Financeiro.Domain.Entities.Cofrinho", b =>
                 {
                     b.Property<int>("Id")
@@ -271,6 +392,8 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CartaoId");
 
+                    b.HasIndex("CategoriaId");
+
                     b.HasIndex("CofrinhoId");
 
                     b.HasIndex("Data");
@@ -340,6 +463,8 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("CartaoId");
 
+                    b.HasIndex("CategoriaId");
+
                     b.ToTable("SerieSaida", null, t =>
                         {
                             t.HasCheckConstraint("CK_SerieSaida_Valor_Positivo", "`Valor` > 0");
@@ -405,6 +530,12 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CartaoId")
                         .OnDelete(DeleteBehavior.Restrict);
 
+                    b.HasOne("Financeiro.Domain.Entities.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
                     b.HasOne("Financeiro.Domain.Entities.Cofrinho", null)
                         .WithMany()
                         .HasForeignKey("CofrinhoId")
@@ -422,6 +553,12 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                         .WithMany()
                         .HasForeignKey("CartaoId")
                         .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("Financeiro.Domain.Entities.Categoria", null)
+                        .WithMany()
+                        .HasForeignKey("CategoriaId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
                 });
 #pragma warning restore 612, 618
         }

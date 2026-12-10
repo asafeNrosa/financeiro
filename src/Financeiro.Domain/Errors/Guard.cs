@@ -43,4 +43,21 @@ internal static class Guard
 
         return data;
     }
+
+    /// <summary>Texto obrigatório: tira os espaços das pontas e limita o tamanho.</summary>
+    public static string TextoObrigatorio(string? texto, string campo, int tamanhoMaximo, string rotulo)
+    {
+        var limpo = texto?.Trim();
+        if (string.IsNullOrEmpty(limpo))
+        {
+            throw new DomainException(campo, $"{rotulo} é obrigatório.");
+        }
+
+        if (limpo.Length > tamanhoMaximo)
+        {
+            throw new DomainException(campo, $"{rotulo} deve ter no máximo {tamanhoMaximo} caracteres.");
+        }
+
+        return limpo;
+    }
 }

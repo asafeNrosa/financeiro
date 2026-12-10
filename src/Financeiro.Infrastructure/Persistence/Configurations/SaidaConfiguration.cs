@@ -13,6 +13,7 @@ internal sealed class SaidaConfiguration : IEntityTypeConfiguration<Saida>
         builder.Property(x => x.Descricao).HasMaxLength(MovimentoConstraints.DescricaoMaxLength).IsRequired();
         builder.Property(x => x.OrigemImportacao).HasMaxLength(MovimentoConstraints.OrigemImportacaoMaxLength);
 
+        builder.HasOne<Categoria>().WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Cartao>().WithMany().HasForeignKey(x => x.CartaoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Cofrinho>().WithMany().HasForeignKey(x => x.CofrinhoId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<SerieSaida>().WithMany().HasForeignKey(x => x.SerieId).OnDelete(DeleteBehavior.Restrict);

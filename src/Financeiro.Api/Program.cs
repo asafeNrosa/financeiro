@@ -1,5 +1,6 @@
 using Financeiro.Api.Endpoints;
 using Financeiro.Api.Errors;
+using Financeiro.Application.Categorias;
 using Financeiro.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -8,6 +9,9 @@ builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
 builder.Services.AddInfrastructure(builder.Configuration);
 
+// Serviços de aplicação: o Program.cs é a raiz de composição (D-25).
+builder.Services.AddScoped<CategoriaService>();
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -15,5 +19,6 @@ app.UseStatusCodePages();
 
 var api = app.MapGroup("/api");
 api.MapHealthEndpoints();
+api.MapCategoriaEndpoints();
 
 app.Run();

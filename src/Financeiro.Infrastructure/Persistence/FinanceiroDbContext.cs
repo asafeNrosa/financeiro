@@ -12,6 +12,7 @@ public sealed class FinanceiroDbContext(DbContextOptions<FinanceiroDbContext> op
 {
     public const string CharSet = "utf8mb4";
 
+    public DbSet<Categoria> Categorias => Set<Categoria>();
     public DbSet<Cartao> Cartoes => Set<Cartao>();
     public DbSet<Cofrinho> Cofrinhos => Set<Cofrinho>();
     public DbSet<SerieSaida> SeriesSaida => Set<SerieSaida>();

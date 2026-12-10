@@ -12,6 +12,7 @@ internal sealed class SerieSaidaConfiguration : IEntityTypeConfiguration<SerieSa
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Descricao).HasMaxLength(MovimentoConstraints.DescricaoMaxLength).IsRequired();
 
+        builder.HasOne<Categoria>().WithMany().HasForeignKey(x => x.CategoriaId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Cartao>().WithMany().HasForeignKey(x => x.CartaoId).OnDelete(DeleteBehavior.Restrict);
     }
 }
