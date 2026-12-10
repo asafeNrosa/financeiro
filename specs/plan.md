@@ -116,7 +116,7 @@ Prefixo `/api`. Todos os filtros opcionais vão em query string. O ano e o mês 
 
 ## 6. Estratégia de testes
 
-- **Unitários (Domain.Tests):** um conjunto por calculadora, com os exemplos numéricos dos critérios CA-01 a CA-28. O nome do teste começa com o identificador (`CA15_CompraNoDiaDoFechamento_EntraNaFaturaDoMes`).
+- **Unitários (Domain.Tests):** um conjunto por calculadora, com os exemplos numéricos dos critérios CA-01 a CA-29. O nome do teste começa com o identificador (`CA15_CompraNoDiaDoFechamento_EntraNaFaturaDoMes`).
 - **Integração (Api.Tests):** um teste de caminho feliz por endpoint, rodando contra o banco **`financeiro_test` do MariaDB**, recriado a cada execução (o banco em memória do EF Core se comporta diferente do MariaDB e esconderia erros). Um teste por regra que retorna 422.
 - **Gabarito:** um teste que importa uma planilha de exemplo (fictícia, C-23) e compara os totais com valores esperados calculados na planilha (CA-12).
 - **Relógio fixo:** todos os testes de alerta usam um `FakeClock`.

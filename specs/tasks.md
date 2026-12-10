@@ -116,7 +116,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-49 | Conferir que todos os critérios CA-01 a CA-28 têm teste com o identificador no nome | C-16 | T-39 | Script ou checklist lista os 28 critérios, cada um com ao menos um teste passando | ☐ |
+| T-49 | Conferir que todos os critérios CA-01 a CA-29 têm teste com o identificador no nome | C-16 | T-39 | Script ou checklist lista os 29 critérios, cada um com ao menos um teste passando | ☐ |
 | T-50 | README com como rodar (criar os bancos no MariaDB, API, Angular), aviso de que não há login e do uso só em rede privada, e as seções "O que foi implementado" e "Neste processo eu aprendi" | C-29, C-18 | T-49 | Outra pessoa consegue subir o sistema só pelo README; build sem warnings e todos os testes passando | ☐ |
 
 ## Mapa de cobertura dos critérios de aceite
@@ -134,4 +134,4 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | CA-10 | T-23 | CA-27 | T-11 |
 | CA-11 | T-20 | CA-28 | T-26 |
 | CA-12 | T-39 | CA-13 | T-38 |
-| CA-14 | T-31 | | |
+| CA-14 | T-31 | CA-29 | T-15, T-31 |
