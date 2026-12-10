@@ -10,6 +10,7 @@ public sealed class Cofrinho
     }
 
     public int Id { get; private set; }
+    /// <summary>Auditoria (C-30): preenchido pela Infraestrutura ao gravar.</summary>
     public DateTime CriadoEm { get; private set; }
     public string Nome { get; private set; } = string.Empty;
     public TitularCofrinho Titular { get; private set; }
@@ -25,7 +26,6 @@ public sealed class Cofrinho
         decimal saldoInicial,
         decimal meta) => new()
     {
-        CriadoEm = DateTime.UtcNow,
         Nome = nome,
         Titular = titular,
         Objetivo = objetivo,

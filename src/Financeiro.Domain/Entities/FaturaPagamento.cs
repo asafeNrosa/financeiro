@@ -13,6 +13,7 @@ public sealed class FaturaPagamento
     }
 
     public int Id { get; private set; }
+    /// <summary>Auditoria (C-30): preenchido pela Infraestrutura ao gravar.</summary>
     public DateTime CriadoEm { get; private set; }
     public int CartaoId { get; private set; }
 
@@ -23,7 +24,6 @@ public sealed class FaturaPagamento
 
     public static FaturaPagamento Criar(int cartaoId, DateOnly mesReferencia, DateOnly dataPagamento) => new()
     {
-        CriadoEm = DateTime.UtcNow,
         CartaoId = cartaoId,
         MesReferencia = Guard.PrimeiroDiaDoMes(mesReferencia, "mesReferencia"),
         DataPagamento = dataPagamento,

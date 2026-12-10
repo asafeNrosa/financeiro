@@ -10,6 +10,7 @@ public sealed class SerieSaida
     }
 
     public int Id { get; private set; }
+    /// <summary>Auditoria (C-30): preenchido pela Infraestrutura ao gravar.</summary>
     public DateTime CriadoEm { get; private set; }
     public TipoSerie Tipo { get; private set; }
     public string Descricao { get; private set; } = string.Empty;
@@ -37,7 +38,6 @@ public sealed class SerieSaida
         DateOnly? dataFim = null,
         int? totalParcelas = null) => new()
     {
-        CriadoEm = DateTime.UtcNow,
         Tipo = tipo,
         Descricao = descricao,
         CategoriaId = categoriaId,

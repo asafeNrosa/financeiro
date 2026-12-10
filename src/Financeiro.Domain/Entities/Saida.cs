@@ -10,6 +10,7 @@ public sealed class Saida
     }
 
     public int Id { get; private set; }
+    /// <summary>Auditoria (C-30): preenchido pela Infraestrutura ao gravar.</summary>
     public DateTime CriadoEm { get; private set; }
     public DateOnly Data { get; private set; }
     public int CategoriaId { get; private set; }
@@ -50,7 +51,6 @@ public sealed class Saida
         CofrinhoId = formaPagamento == FormaPagamento.Cofrinho && cofrinhoId is null
             ? throw new DomainException("cofrinhoId", "Informe o cofrinho usado para pagar a saída.")
             : cofrinhoId,
-        CriadoEm = DateTime.UtcNow,
         Data = data,
         CategoriaId = categoriaId,
         Descricao = descricao,

@@ -10,6 +10,7 @@ public sealed class Entrada
     }
 
     public int Id { get; private set; }
+    /// <summary>Auditoria (C-30): preenchido pela Infraestrutura ao gravar.</summary>
     public DateTime CriadoEm { get; private set; }
     public DateOnly Data { get; private set; }
     public TipoEntrada Tipo { get; private set; }
@@ -26,7 +27,6 @@ public sealed class Entrada
         string? descricao = null,
         string? origemImportacao = null) => new()
     {
-        CriadoEm = DateTime.UtcNow,
         Data = data,
         Tipo = tipo,
         Valor = Guard.ValorPositivo(valor),

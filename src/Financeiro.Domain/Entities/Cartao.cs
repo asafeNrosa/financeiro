@@ -10,6 +10,7 @@ public sealed class Cartao
     }
 
     public int Id { get; private set; }
+    /// <summary>Auditoria (C-30): preenchido pela Infraestrutura ao gravar.</summary>
     public DateTime CriadoEm { get; private set; }
     public string Nome { get; private set; } = string.Empty;
     public Pessoa Pessoa { get; private set; }
@@ -20,7 +21,6 @@ public sealed class Cartao
     /// <summary>Dias de fechamento e vencimento aceitam 1 a 31 ou nulo (RF-05).</summary>
     public static Cartao Criar(string nome, Pessoa pessoa, int? diaFechamento, int? diaVencimento) => new()
     {
-        CriadoEm = DateTime.UtcNow,
         Nome = nome,
         Pessoa = pessoa,
         DiaFechamento = Guard.DiaDoMes(diaFechamento, "diaFechamento"),

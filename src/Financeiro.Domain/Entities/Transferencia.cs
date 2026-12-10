@@ -10,6 +10,7 @@ public sealed class Transferencia
     }
 
     public int Id { get; private set; }
+    /// <summary>Auditoria (C-30): preenchido pela Infraestrutura ao gravar.</summary>
     public DateTime CriadoEm { get; private set; }
     public DateOnly Data { get; private set; }
     public decimal Valor { get; private set; }
@@ -21,7 +22,6 @@ public sealed class Transferencia
 
     public static Transferencia Criar(DateOnly data, decimal valor, string descricao, SentidoTransferencia sentido) => new()
     {
-        CriadoEm = DateTime.UtcNow,
         Data = data,
         Valor = Guard.ValorPositivo(valor),
         Descricao = descricao,
