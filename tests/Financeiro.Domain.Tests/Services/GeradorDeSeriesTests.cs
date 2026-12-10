@@ -259,4 +259,65 @@ public class GeradorDeSeriesTests
         Assert.Equal(MesesEsperados(ano, 10, 12), Meses(parcelas));
         Assert.Equal((ano + 1, 9), Meses(parcelas)[^1]);
     }
+
+    // ---------- D-34: série paga com cofrinho ----------
+
+    private const int CofrinhoId = 6;
+
+    private static Cofrinho CofrinhoCom(TitularCofrinho titular, int id = CofrinhoId)
+    {
+        var cofrinho = Cofrinho.Criar("Cofrinho", titular, null, 0m, 0m);
+        typeof(Cofrinho).GetProperty(nameof(Cofrinho.Id))!.SetValue(cofrinho, id);
+        return cofrinho;
+    }
+
+    private static SerieSaida PagaComCofrinho(Cofrinho cofrinho, Pessoa? pessoa, TipoSerie tipo = TipoSerie.Parcelada) =>
+        ComId(SerieSaida.CriarPagaComCofrinho(
+            tipo, "Seguro", CategoriaId, 150m, cofrinho, pessoa, 20, D(2027, 11, 1),
+            totalParcelas: tipo == TipoSerie.Parcelada ? 3 : null));
+
+    [Fact]
+    public void T24_SeriePagaComCofrinhoCompartilhado_GeraSaidasComOCofrinhoEAPessoa()
+    {
+        var cofrinho = CofrinhoCom(TitularCofrinho.Compartilhado);
+
+        var saidas = GeradorDeSeries.Gerar(PagaComCofrinho(cofrinho, Pessoa.Asafe), ateAno: 2027, cofrinho: cofrinho);
+
+        Assert.Equal([(2027, 11), (2027, 12), (2028, 1)], Meses(saidas));
+        Assert.All(saidas, s =>
+        {
+            Assert.Equal(FormaPagamento.Cofrinho, s.FormaPagamento);
+            Assert.Equal(CofrinhoId, s.CofrinhoId);
+            Assert.Equal(Pessoa.Asafe, s.PessoaCofrinhoCompartilhado);
+            Assert.Null(s.Pessoa);
+            Assert.Equal(SerieId, s.SerieId);
+            Assert.Equal(150m, s.Valor);
+            Assert.Equal(s.Data, s.Vencimento);
+            Assert.Equal(Pessoa.Asafe, ResponsavelResolver.Resolver(s, cofrinho));
+        });
+    }
+
+    [Fact]
+    public void T24_RecorrentePagaComCofrinhoIndividual_GeraAteDezembro_SemPessoaDoCompartilhado()
+    {
+        var cofrinho = CofrinhoCom(TitularCofrinho.Ari);
+
+        var saidas = GeradorDeSeries.Gerar(PagaComCofrinho(cofrinho, null, TipoSerie.Recorrente), ateAno: 2027, cofrinho: cofrinho);
+
+        Assert.Equal([(2027, 11), (2027, 12)], Meses(saidas));
+        Assert.All(saidas, s => Assert.Equal(CofrinhoId, s.CofrinhoId));
+        Assert.All(saidas, s => Assert.Null(s.PessoaCofrinhoCompartilhado));
+        Assert.All(saidas, s => Assert.Equal(Pessoa.Ari, ResponsavelResolver.Resolver(s, cofrinho)));
+    }
+
+    [Fact]
+    public void T24_SeriePagaComCofrinho_SemOCofrinhoOuComOutro_LancaDomainException()
+    {
+        var cofrinho = CofrinhoCom(TitularCofrinho.Ari);
+        var serie = PagaComCofrinho(cofrinho, null);
+
+        Assert.Equal("cofrinhoId", Assert.Throws<Errors.DomainException>(() => GeradorDeSeries.Gerar(serie, 2027)).Campo);
+        Assert.Equal("cofrinhoId", Assert.Throws<Errors.DomainException>(
+            () => GeradorDeSeries.Gerar(serie, 2027, cofrinho: CofrinhoCom(TitularCofrinho.Ari, id: 99))).Campo);
+    }
 }

@@ -19,6 +19,8 @@ public sealed class SerieSaida
     public FormaPagamento Forma { get; private set; }
     public Pessoa? Pessoa { get; private set; }
     public int? CartaoId { get; private set; }
+    public int? CofrinhoId { get; private set; }
+    public Pessoa? PessoaCofrinhoCompartilhado { get; private set; }
     public int DiaVencimento { get; private set; }
     public DateOnly DataInicio { get; private set; }
     public DateOnly? DataFim { get; private set; }
@@ -36,8 +38,15 @@ public sealed class SerieSaida
         int diaVencimento,
         DateOnly dataInicio,
         DateOnly? dataFim = null,
-        int? totalParcelas = null) => new()
+        int? totalParcelas = null,
+        int? cofrinhoId = null,
+        Pessoa? pessoaCofrinhoCompartilhado = null) => new()
     {
+        // RN-04 e D-34: a série paga com cofrinho precisa dizer de qual cofrinho sai o dinheiro.
+        CofrinhoId = forma == FormaPagamento.Cofrinho && cofrinhoId is null
+            ? throw new DomainException("cofrinhoId", "Informe o cofrinho usado para pagar a saída.")
+            : cofrinhoId,
+        PessoaCofrinhoCompartilhado = pessoaCofrinhoCompartilhado,
         Tipo = tipo,
         Descricao = descricao,
         CategoriaId = categoriaId,
@@ -51,4 +60,45 @@ public sealed class SerieSaida
         TotalParcelas = totalParcelas,
         Ativa = true,
     };
+
+    /// <summary>
+    /// D-34, RN-04, RN-20 e RF-13: série paga com um cofrinho, no mesmo molde de <see cref="Saida.CriarPagaComCofrinho"/>.
+    /// Se o cofrinho for Compartilhado, exige a pessoa que está pagando (<paramref name="pessoaCofrinhoCompartilhado"/>).
+    /// </summary>
+    public static SerieSaida CriarPagaComCofrinho(
+        TipoSerie tipo,
+        string descricao,
+        int categoriaId,
+        decimal valor,
+        Cofrinho cofrinho,
+        Pessoa? pessoaCofrinhoCompartilhado,
+        int diaVencimento,
+        DateOnly dataInicio,
+        DateOnly? dataFim = null,
+        int? totalParcelas = null)
+    {
+        ArgumentNullException.ThrowIfNull(cofrinho);
+
+        if (cofrinho.Titular == TitularCofrinho.Compartilhado && pessoaCofrinhoCompartilhado is null)
+        {
+            throw new DomainException(
+                "pessoaCofrinhoCompartilhado",
+                "Informe qual pessoa está pagando com o cofrinho compartilhado.");
+        }
+
+        return Criar(
+            tipo,
+            descricao,
+            categoriaId,
+            valor,
+            FormaPagamento.Cofrinho,
+            pessoa: null,
+            cartaoId: null,
+            diaVencimento,
+            dataInicio,
+            dataFim,
+            totalParcelas,
+            cofrinho.Id,
+            pessoaCofrinhoCompartilhado);
+    }
 }

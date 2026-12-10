@@ -17,14 +17,17 @@ namespace Financeiro.Domain.Services;
 /// <item>Data e vencimento usam o <c>DiaVencimento</c> da série; dia maior que o último dia do mês
 /// vale para o último dia (B-11).</item>
 /// <item>Série inativa não gera nada.</item>
+/// <item>Série paga com cofrinho (D-34): cada saída é criada com <see cref="Saida.CriarPagaComCofrinho"/>, com o
+/// <c>cofrinho</c> da série, que é obrigatório nesse caso.</item>
 /// </list>
 /// Não calcula fatura de cartão (isso é feito pela Aplicação ao gravar).
 /// </summary>
 public static class GeradorDeSeries
 {
-    public static IReadOnlyList<Saida> Gerar(SerieSaida serie, int ateAno, DateOnly? aPartirDe = null)
+    public static IReadOnlyList<Saida> Gerar(SerieSaida serie, int ateAno, DateOnly? aPartirDe = null, Cofrinho? cofrinho = null)
     {
         ArgumentNullException.ThrowIfNull(serie);
+        ValidarCofrinho(serie, cofrinho);
 
         if (!serie.Ativa)
         {
@@ -46,7 +49,7 @@ public static class GeradorDeSeries
                 ? MesesEntre(primeiroMesDaSerie, mes) + 1
                 : null;
 
-            saidas.Add(CriarSaida(serie, DiaNoMes(mes, serie.DiaVencimento), numeroParcela));
+            saidas.Add(CriarSaida(serie, DiaNoMes(mes, serie.DiaVencimento), numeroParcela, cofrinho));
         }
 
         return saidas;
@@ -67,18 +70,38 @@ public static class GeradorDeSeries
             ? total
             : throw new DomainException("totalParcelas", "Informe o número de parcelas (pelo menos 1).");
 
-    private static Saida CriarSaida(SerieSaida serie, DateOnly data, int? numeroParcela) =>
-        Saida.Criar(
-            data,
-            serie.CategoriaId,
-            serie.Descricao,
-            serie.Valor,
-            serie.Forma,
-            pessoa: serie.Pessoa,
-            cartaoId: serie.CartaoId,
-            vencimento: data,
-            serieId: serie.Id,
-            numeroParcela: numeroParcela);
+    /// <summary>D-34: na forma Cofrinho, o cofrinho informado tem de ser o da série.</summary>
+    private static void ValidarCofrinho(SerieSaida serie, Cofrinho? cofrinho)
+    {
+        if (serie.Forma == FormaPagamento.Cofrinho && (cofrinho is null || cofrinho.Id != serie.CofrinhoId))
+        {
+            throw new DomainException("cofrinhoId", "Informe o cofrinho da série para gerar as saídas pagas com ele.");
+        }
+    }
+
+    private static Saida CriarSaida(SerieSaida serie, DateOnly data, int? numeroParcela, Cofrinho? cofrinho) =>
+        serie.Forma == FormaPagamento.Cofrinho
+            ? Saida.CriarPagaComCofrinho(
+                data,
+                serie.CategoriaId,
+                serie.Descricao,
+                serie.Valor,
+                cofrinho!,
+                serie.PessoaCofrinhoCompartilhado,
+                vencimento: data,
+                serieId: serie.Id,
+                numeroParcela: numeroParcela)
+            : Saida.Criar(
+                data,
+                serie.CategoriaId,
+                serie.Descricao,
+                serie.Valor,
+                serie.Forma,
+                pessoa: serie.Pessoa,
+                cartaoId: serie.CartaoId,
+                vencimento: data,
+                serieId: serie.Id,
+                numeroParcela: numeroParcela);
 
     private static DateOnly PrimeiroDiaDoMes(DateOnly data) => new(data.Year, data.Month, 1);
 

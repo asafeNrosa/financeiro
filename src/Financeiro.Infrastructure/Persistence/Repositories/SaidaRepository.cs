@@ -7,6 +7,12 @@ namespace Financeiro.Infrastructure.Persistence.Repositories;
 
 internal sealed class SaidaRepository(FinanceiroDbContext context) : EfRepository<Saida>(context), ISaidaRepository
 {
+    public async Task AddRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default)
+    {
+        Context.Saidas.AddRange(entities);
+        await SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<Saida>> ListAsync(
         DateOnly? de = null,
         DateOnly? ate = null,

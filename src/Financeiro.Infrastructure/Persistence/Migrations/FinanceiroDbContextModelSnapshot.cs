@@ -540,6 +540,9 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.Property<int>("CategoriaId")
                         .HasColumnType("int");
 
+                    b.Property<int?>("CofrinhoId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("CriadoEm")
                         .HasColumnType("datetime(6)");
 
@@ -563,6 +566,9 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.Property<int?>("Pessoa")
                         .HasColumnType("int");
 
+                    b.Property<int?>("PessoaCofrinhoCompartilhado")
+                        .HasColumnType("int");
+
                     b.Property<int>("Tipo")
                         .HasColumnType("int");
 
@@ -578,6 +584,8 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.HasIndex("CartaoId");
 
                     b.HasIndex("CategoriaId");
+
+                    b.HasIndex("CofrinhoId");
 
                     b.ToTable("SerieSaida", null, t =>
                         {
@@ -673,6 +681,11 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                         .HasForeignKey("CategoriaId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("Financeiro.Domain.Entities.Cofrinho", null)
+                        .WithMany()
+                        .HasForeignKey("CofrinhoId")
+                        .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
         }

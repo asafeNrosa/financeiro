@@ -30,6 +30,8 @@ public static class DependencyInjection
             Configure(options, ObterConnectionString(configuration), provider.GetRequiredService<CriadoEmInterceptor>()));
 
         services.AddScoped<ISaidaRepository, SaidaRepository>();
+        services.AddScoped<ISerieSaidaRepository, SerieSaidaRepository>();
+        services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IEntradaRepository, EntradaRepository>();
         services.AddScoped<ICofrinhoRepository, CofrinhoRepository>();
         services.AddScoped<ICategoriaRepository, CategoriaRepository>();

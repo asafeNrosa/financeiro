@@ -12,6 +12,9 @@ public interface ISaidaRepository
     /// <summary>Grava a saída nova. Ao voltar, o <c>Id</c> e o <c>CriadoEm</c> estão preenchidos.</summary>
     Task AddAsync(Saida entity, CancellationToken cancellationToken = default);
 
+    /// <summary>Grava várias saídas novas de uma vez (D-33: as saídas geradas por uma série). Ao voltar, os <c>Id</c> estão preenchidos.</summary>
+    Task AddRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default);
+
     /// <summary>Devolve a saída com o <paramref name="id"/> informado, ou <c>null</c> se não existir.</summary>
     Task<Saida?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
 

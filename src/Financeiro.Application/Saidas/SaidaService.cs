@@ -10,6 +10,8 @@ namespace Financeiro.Application.Saidas;
 /// <summary>
 /// RF-06, RN-08 e RN-19: criar e listar saídas únicas (D-31). A fatura vem do <see cref="FaturaCalculator"/>,
 /// o bloqueio de saldo do <see cref="SaldoGuard"/> e o responsável do <see cref="ResponsavelResolver"/>.
+/// RF-07 e RF-08: criar séries recorrentes e parceladas (D-33), geradas pelo <see cref="GeradorDeSeries"/>
+/// e gravadas numa única transação (<see cref="IUnitOfWork"/>).
 /// </summary>
 public sealed class SaidaService(
     ISaidaRepository saidas,
@@ -19,9 +21,16 @@ public sealed class SaidaService(
     IConfiguracaoRepository configuracoes,
     IEntradaRepository entradas,
     IDepositoCofrinhoRepository depositos,
-    ITransferenciaRepository transferencias)
+    ITransferenciaRepository transferencias,
+    ISerieSaidaRepository series,
+    IUnitOfWork unitOfWork)
 {
     public const int DescricaoMaxLength = 200;
+
+    /// <summary>D-33: limite de parcelas de uma série parcelada.</summary>
+    public const int ParcelasMinimo = 2;
+    public const int ParcelasMaximo = 360;
+    public const string RecorrenciaMensal = "mensal";
 
     public const string CategoriaInexistenteMessage = "A categoria informada não existe.";
     public const string CartaoInexistenteMessage = "O cartão informado não existe.";
@@ -98,7 +107,130 @@ public sealed class SaidaService(
         var saida = CriarSaida(request, descricao, forma, cartao, cofrinho);
 
         // 422: B-05 e D-31.
-        if (!categoria!.Ativa)
+        VerificarDesativadas(categoria!, cartao, cofrinho);
+
+        // RN-19 e PA-09: o SaldoGuard decide; crédito e saída sem responsável não são bloqueados.
+        SaldoGuard.ValidarSaida(saida, cofrinho, await MovimentosAsync(saida, cofrinho, cancellationToken));
+
+        await saidas.AddAsync(saida, cancellationToken);
+        return SaidaResponse.De(saida, ResponsavelResolver.Resolver(saida, cofrinho));
+    }
+
+    /// <summary>
+    /// D-33 e D-34: cria a série recorrente ou parcelada e todas as saídas dela, numa única transação.
+    /// Mesma ordem de erros do D-31 (400 do corpo, das referências e do Domínio, depois 422), sem o <see cref="SaldoGuard"/>
+    /// (PA-09, D-14). A série é gravada primeiro, para as saídas receberem o <c>Id</c> real (nunca 0).
+    /// </summary>
+    public async Task<SerieSaidaResponse> CriarSerieAsync(SaidaRequest request, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        if (!request.EhSerie)
+        {
+            throw new ArgumentException("O corpo não descreve uma série (sem recorrência e sem parcelas).", nameof(request));
+        }
+
+        var descricao = ValidarCorpo(request);
+        var forma = request.Forma!.Value;
+
+        var categoria = await categorias.GetByIdAsync(request.CategoriaId!.Value, cancellationToken);
+        var cartao = forma == FormaPagamento.Credito
+            ? await cartoes.GetByIdAsync(request.CartaoId!.Value, cancellationToken)
+            : null;
+        var cofrinho = forma == FormaPagamento.Cofrinho
+            ? await cofrinhos.GetByIdAsync(request.CofrinhoId!.Value, cancellationToken)
+            : null;
+        ValidarReferencias(request, forma, categoria, cartao, cofrinho);
+
+        var serie = CriarSerie(request, descricao, forma, cartao, cofrinho);
+
+        VerificarDesativadas(categoria!, cartao, cofrinho);
+
+        IReadOnlyList<Saida> geradas = [];
+        await unitOfWork.ExecuteInTransactionAsync(async token =>
+        {
+            await series.AddAsync(serie, token);
+
+            // D-08 e D-33: o ano de referência da recorrente é o ano da data de início; a parcelada gera tudo (B-02).
+            geradas = GeradorDeSeries.Gerar(serie, serie.DataInicio.Year, cofrinho: cofrinho)
+                .Select(gerada => ComFatura(gerada, cartao))
+                .ToList();
+            await saidas.AddRangeAsync(geradas, token);
+        }, cancellationToken);
+
+        return SerieSaidaResponse.De(
+            serie,
+            geradas.Select(s => SaidaResponse.De(s, ResponsavelResolver.Resolver(s, cofrinho))).ToList());
+    }
+
+    /// <summary>D-33 e D-34: a série com os dados do corpo; na forma Cofrinho, pelo molde da saída única (RN-20).</summary>
+    private static SerieSaida CriarSerie(SaidaRequest request, string descricao, FormaPagamento forma, Cartao? cartao, Cofrinho? cofrinho)
+    {
+        var tipo = request.Parcelas is null ? TipoSerie.Recorrente : TipoSerie.Parcelada;
+        var categoriaId = request.CategoriaId!.Value;
+        var valor = request.Valor!.Value;
+        var diaVencimento = request.Vencimento!.Value.Day;
+        var dataInicio = request.Data!.Value;
+
+        if (forma == FormaPagamento.Cofrinho)
+        {
+            try
+            {
+                return SerieSaida.CriarPagaComCofrinho(
+                    tipo, descricao, categoriaId, valor, cofrinho!, request.PessoaCofrinho,
+                    diaVencimento, dataInicio, request.Recorrencia?.Fim, request.Parcelas);
+            }
+            catch (DomainException exception) when (exception.Campo == "pessoaCofrinhoCompartilhado")
+            {
+                // O campo da API é pessoaCofrinho (seção 5 do plano), como na saída única (D-31).
+                throw new ValidationException("pessoaCofrinho", exception.Message);
+            }
+        }
+
+        return SerieSaida.Criar(
+            tipo,
+            descricao,
+            categoriaId,
+            valor,
+            forma,
+            forma == FormaPagamento.Credito ? cartao!.Pessoa : request.Pessoa,
+            cartao?.Id,
+            diaVencimento,
+            dataInicio,
+            request.Recorrencia?.Fim,
+            request.Parcelas);
+    }
+
+    /// <summary>
+    /// RN-08, D-09 e D-10: na série no crédito, cada saída gerada recebe a fatura calculada para a data dela,
+    /// com os dias do cartão no momento do lançamento. Fora do crédito, a saída fica como o gerador a criou.
+    /// </summary>
+    private static Saida ComFatura(Saida gerada, Cartao? cartao)
+    {
+        if (cartao is null)
+        {
+            return gerada;
+        }
+
+        var fatura = FaturaCalculator.Calcular(gerada.Data, cartao.DiaFechamento, cartao.DiaVencimento);
+        return Saida.Criar(
+            gerada.Data,
+            gerada.CategoriaId,
+            gerada.Descricao,
+            gerada.Valor,
+            gerada.FormaPagamento,
+            pessoa: gerada.Pessoa,
+            cartaoId: gerada.CartaoId,
+            vencimento: gerada.Vencimento,
+            faturaReferencia: fatura.FaturaReferencia,
+            faturaVencimento: fatura.FaturaVencimento,
+            serieId: gerada.SerieId,
+            numeroParcela: gerada.NumeroParcela);
+    }
+
+    /// <summary>422 (B-05, D-31): categoria, cartão ou cofrinho desativado não entra em lançamento novo.</summary>
+    private static void VerificarDesativadas(Categoria categoria, Cartao? cartao, Cofrinho? cofrinho)
+    {
+        if (!categoria.Ativa)
         {
             throw new BusinessRuleException(CategoriaDesativadaMessage);
         }
@@ -112,12 +244,6 @@ public sealed class SaidaService(
         {
             throw new BusinessRuleException(CofrinhoDesativadoMessage);
         }
-
-        // RN-19 e PA-09: o SaldoGuard decide; crédito e saída sem responsável não são bloqueados.
-        SaldoGuard.ValidarSaida(saida, cofrinho, await MovimentosAsync(saida, cofrinho, cancellationToken));
-
-        await saidas.AddAsync(saida, cancellationToken);
-        return SaidaResponse.De(saida, ResponsavelResolver.Resolver(saida, cofrinho));
     }
 
     private static Saida CriarSaida(SaidaRequest request, string descricao, FormaPagamento forma, Cartao? cartao, Cofrinho? cofrinho)
@@ -244,9 +370,61 @@ public sealed class SaidaService(
             ValidarCamposDaForma(request, request.Forma.Value, Erro);
         }
 
+        if (request.EhSerie)
+        {
+            ValidarCamposDaSerie(request, Erro);
+        }
+
         LancarSeHouver(erros);
         return descricao!;
     }
+
+    /// <summary>400 da série (D-33): recorrência ou parcelas e vencimento obrigatório (RF-08, PA-05). A forma Cofrinho segue o D-34.</summary>
+    private static void ValidarCamposDaSerie(SaidaRequest request, Action<string, string> erro)
+    {
+        if (request.Vencimento is null)
+        {
+            erro("vencimento", "Conta fixa (recorrente ou parcelada) exige a data de vencimento.");
+        }
+
+        if (request.Recorrencia is not null && request.Parcelas is not null)
+        {
+            erro("recorrencia", "Informe a recorrência ou as parcelas, não as duas.");
+            return;
+        }
+
+        if (request.Parcelas is { } parcelas)
+        {
+            if (parcelas is < ParcelasMinimo or > ParcelasMaximo)
+            {
+                erro("parcelas", $"O número de parcelas deve estar entre {ParcelasMinimo} e {ParcelasMaximo}.");
+            }
+            else if (request.Data is { } inicio && MesIndex(inicio) + parcelas - 1 > MesIndex(DateOnly.MaxValue))
+            {
+                erro("parcelas", "A última parcela passaria de dezembro de 9999.");
+            }
+        }
+
+        if (request.Recorrencia is { } recorrencia)
+        {
+            if (string.IsNullOrWhiteSpace(recorrencia.Tipo))
+            {
+                erro("recorrencia.tipo", $"Informe o tipo da recorrência ({RecorrenciaMensal}).");
+            }
+            else if (!string.Equals(recorrencia.Tipo.Trim(), RecorrenciaMensal, StringComparison.OrdinalIgnoreCase))
+            {
+                erro("recorrencia.tipo", $"O único tipo de recorrência aceito é {RecorrenciaMensal}.");
+            }
+
+            if (recorrencia.Fim is { } fim && request.Data is { } inicio && MesIndex(fim) < MesIndex(inicio))
+            {
+                erro("recorrencia.fim", "A data final não pode ser de um mês anterior ao da data inicial.");
+            }
+        }
+    }
+
+    /// <summary>Posição do mês na linha do tempo, para comparar meses sem olhar o dia.</summary>
+    private static int MesIndex(DateOnly data) => data.Year * 12 + data.Month - 1;
 
     private static void ValidarCamposDaForma(SaidaRequest request, FormaPagamento forma, Action<string, string> erro)
     {

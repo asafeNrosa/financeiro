@@ -1,9 +1,10 @@
 using Financeiro.Application.Saidas;
 using Financeiro.Domain.Enums;
+using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Financeiro.Api.Endpoints;
 
-/// <summary>RF-06, RN-08 e RN-19: criar e listar saídas únicas (seção 5 do plano e D-31). Só chamam o serviço (C-07).</summary>
+/// <summary>RF-06, RN-08 e RN-19: criar e listar saídas únicas (D-31); RF-07 e RF-08: criar séries (D-33). Só chamam o serviço (C-07).</summary>
 public static class SaidaEndpoints
 {
     public static RouteGroupBuilder MapSaidaEndpoints(this RouteGroupBuilder api)
@@ -21,11 +22,12 @@ public static class SaidaEndpoints
             CancellationToken cancellationToken) =>
             TypedResults.Ok(await service.ListarAsync(ano, mes, pessoa, categoriaId, forma, cartaoId, cancellationToken)));
 
-        saidas.MapPost("/", async (SaidaService service, SaidaRequest request, CancellationToken cancellationToken) =>
-        {
-            var saida = await service.CriarAsync(request, cancellationToken);
-            return TypedResults.Created((string?)null, saida);
-        });
+        // D-33: com recorrência ou parcelas, o corpo é de uma série; sem elas, de uma saída única (D-31).
+        saidas.MapPost("/", async Task<Results<Created<SaidaResponse>, Created<SerieSaidaResponse>>> (
+            SaidaService service, SaidaRequest request, CancellationToken cancellationToken) =>
+            request.EhSerie
+                ? TypedResults.Created((string?)null, await service.CriarSerieAsync(request, cancellationToken))
+                : TypedResults.Created((string?)null, await service.CriarAsync(request, cancellationToken)));
 
         return api;
     }
