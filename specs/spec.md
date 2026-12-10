@@ -101,7 +101,7 @@ Sucesso significa: com os mesmos dados da planilha, o sistema mostra os mesmos s
 - RN-13. **Saldo livre** = Disponível − Comprometido.
 - RN-14. **Entradas** de formas VR e VT pertencem à pessoa dona do benefício.
 - RN-15. No detalhamento por item, lançamentos de mesma descrição e mesma categoria são **somados**. Se nenhuma categoria estiver filtrada, mostram-se os 14 maiores itens e os demais agrupados em "Demais itens".
-- RN-16. Cada filtro afeta só os números a que se aplica: categoria, por exemplo, não altera o saldo bancário.
+- RN-16. Cada filtro afeta só os números a que se aplica: categoria, por exemplo, não altera o saldo bancário. Categoria, forma de pagamento e cartão **nunca** alteram Disponível, Reservado nem Patrimônio total; esses filtros atuam, por **interseção**, sobre o Comprometido e sobre o Total de saídas. O Saldo livre acompanha o Comprometido filtrado. O Total de entradas só responde aos filtros de responsável, ano e mês.
 - RN-17. **Vencida** = conta fixa com situação Pendente e data de vencimento **anterior a hoje**, ou fatura de cartão com vencimento anterior a hoje e não paga. Conta vencida fica com **alerta vermelho** até ser marcada como paga. Conta que vence **hoje** ou nos próximos 3 dias aparece com alerta amarelo "vence em breve".
 - RN-18. **Virada de ano.** Ao virar o ano: (a) o saldo final de cada conta e de cada cofrinho do ano anterior vira o saldo inicial do novo; (b) saídas **recorrentes ativas** (sem data final ou com data final no ano novo) são geradas de janeiro em diante, com mesma categoria, descrição, valor, forma de pagamento e dia de vencimento; (c) **parcelas restantes** de compras parceladas já existem e permanecem; (d) lançamentos únicos, entradas e depósitos **não** são copiados. A operação não duplica nada se executada de novo.
 - RN-19. **Saldo negativo.** Quando o saldo de uma conta ou de um cofrinho fica negativo, o sistema mostra alerta. O sistema **não permite** lançar saída, depósito em cofrinho ou transferência cuja origem ficaria com saldo negativo, considerando o saldo acumulado até o mês do lançamento. **Exceções:** compras no crédito (o dinheiro só sai no vencimento da fatura) e saídas geradas por recorrência ou parcelamento. Para essas, o sistema apenas alerta.
@@ -167,6 +167,7 @@ Formato Dado / Quando / Então. Cada critério vira teste automatizado (constitu
 - **CA-26** (RN-20, RF-13). *Quando* o usuário deposita R$ 100,00 no cofrinho "Compartilhado" sem informar a conta, *então* o sistema recusa; informando "conta da Ari", a conta da Ari diminui R$ 100,00.
 - **CA-27** (B-02). *Dado* uma compra parcelada em 12 parcelas de R$ 300,00 a partir de outubro de 2027, *então* existem parcelas de outubro a dezembro de 2027 e de janeiro a setembro de 2028.
 - **CA-28** (B-12). *Dado* uma conta fixa com forma "A definir", *quando* o usuário tenta marcá-la como paga, *então* o sistema recusa e pede para definir a forma de pagamento.
+- **CA-29** (RN-16). *Dado* o painel com o filtro de forma de pagamento (por exemplo, Boleto), *então* o Disponível, o Reservado e o Patrimônio total não mudam em relação ao painel sem esse filtro, e o Comprometido considera só as dívidas naquela forma de pagamento.
 
 ## 10. Clarificação — decisões tomadas
 
