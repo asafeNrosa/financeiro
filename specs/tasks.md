@@ -49,7 +49,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
 | T-16 | Adicionar o pacote `Microting.EntityFrameworkCore.MySql` (versão `10.0.x`), criar o `DbContext`, os mapeamentos, `decimal(18,2)`, índices e a primeira migration, preenchendo `CriadoEm` ao gravar (e removendo `DateTime.UtcNow` das entidades), lendo a string de conexão de variável de ambiente ou `user-secrets` | D-16, D-20, C-05, C-22, C-31, seção 4 do plano | T-04, T-11 | `dotnet ef database update` cria as tabelas no banco `financeiro` do MariaDB, sem senha escrita em nenhum arquivo do repositório | ✔ |
-| T-17 | Repositórios (interfaces na Aplicação, implementação na Infraestrutura) e fábrica de testes de integração que recria o banco `financeiro_test` | C-07, D-02, seção 6 do plano | T-16 | Teste de integração no MariaDB: gravar e ler uma `Saida`, uma `Entrada` e um `Cofrinho`, com valores de centavos preservados | ☐ |
+| T-17 | Repositórios (interfaces na Aplicação, implementação na Infraestrutura) e fábrica de testes de integração que recria o banco `financeiro_test` | C-07, D-02, seção 6 do plano | T-16 | Teste de integração no MariaDB: gravar e ler uma `Saida`, uma `Entrada` e um `Cofrinho`, com valores de centavos preservados | ✔ |
 
 ## Fase 3 — Cadastros
 

@@ -1,0 +1,22 @@
+using Microsoft.EntityFrameworkCore;
+
+namespace Financeiro.Infrastructure.Persistence.Repositories;
+
+/// <summary>
+/// Base dos repositórios com EF Core (D-02, D-16): gravar uma entidade nova e ler pela chave.
+/// <c>CriadoEm</c> é preenchido pelo <see cref="CriadoEmInterceptor"/> ao gravar (C-30).
+/// </summary>
+internal abstract class EfRepository<TEntity>(FinanceiroDbContext context)
+    where TEntity : class
+{
+    private const string KeyPropertyName = "Id";
+
+    public async Task AddAsync(TEntity entity, CancellationToken cancellationToken = default)
+    {
+        context.Set<TEntity>().Add(entity);
+        await context.SaveChangesAsync(cancellationToken);
+    }
+
+    public Task<TEntity?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
+        context.Set<TEntity>().SingleOrDefaultAsync(e => EF.Property<int>(e, KeyPropertyName) == id, cancellationToken);
+}

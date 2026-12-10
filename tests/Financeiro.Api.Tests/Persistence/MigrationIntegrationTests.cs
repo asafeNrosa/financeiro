@@ -1,23 +1,17 @@
 using Financeiro.Domain.Entities;
 using Financeiro.Domain.Enums;
-using Financeiro.Infrastructure;
 using Financeiro.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Configuration;
-using MySqlConnector;
 
 namespace Financeiro.Api.Tests.Persistence;
 
 /// <summary>
 /// T-16: aplica as migrations no banco <c>financeiro_test</c> do MariaDB (seção 6 do plano).
-/// A string de conexão vem de <c>ConnectionStrings:FinanceiroTest</c>, lida do user-secrets da Api
-/// ou da variável de ambiente <c>ConnectionStrings__FinanceiroTest</c> (C-31).
+/// A conexão e a proteção contra outro banco vêm da <see cref="TestDatabaseFixture"/> (T-17).
 /// </summary>
-public class MigrationIntegrationTests
+[Collection(TestDatabaseCollection.Name)]
+public class MigrationIntegrationTests(TestDatabaseFixture database)
 {
-    public const string ConnectionStringName = "FinanceiroTest";
-    public const string DatabaseName = "financeiro_test";
-
     private static readonly DateTimeOffset Agora = new(2027, 3, 15, 13, 45, 0, TimeSpan.Zero);
 
     private static readonly string[] TabelasEsperadas =
@@ -60,24 +54,5 @@ public class MigrationIntegrationTests
         await transacao.RollbackAsync();
     }
 
-    private static FinanceiroDbContext CriarContextDeTeste()
-    {
-        var configuration = new ConfigurationBuilder()
-            .AddUserSecrets(typeof(Program).Assembly, optional: true)
-            .AddEnvironmentVariables()
-            .Build();
-
-        var connectionString = configuration.GetConnectionString(ConnectionStringName);
-        Assert.False(
-            string.IsNullOrWhiteSpace(connectionString),
-            $"Configure 'ConnectionStrings:{ConnectionStringName}' (user-secrets da Api ou variável de ambiente " +
-            $"ConnectionStrings__{ConnectionStringName}) apontando para o banco {DatabaseName}.");
-
-        // Proteção: estes testes só podem migrar e gravar no banco de teste.
-        Assert.Equal(DatabaseName, new MySqlConnectionStringBuilder(connectionString).Database);
-
-        var options = new DbContextOptionsBuilder<FinanceiroDbContext>();
-        DependencyInjection.Configure(options, connectionString!, new CriadoEmInterceptor(new FixedTimeProvider(Agora)));
-        return new FinanceiroDbContext(options.Options);
-    }
+    private FinanceiroDbContext CriarContextDeTeste() => database.CreateContext(new FixedTimeProvider(Agora));
 }

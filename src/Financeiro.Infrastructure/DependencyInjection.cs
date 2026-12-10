@@ -1,4 +1,6 @@
+using Financeiro.Application.Repositories;
 using Financeiro.Infrastructure.Persistence;
+using Financeiro.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,7 +17,7 @@ public static class DependencyInjection
     public static readonly MariaDbServerVersion ServerVersion = new(new Version(11, 8));
 
     /// <summary>
-    /// Registra o <see cref="FinanceiroDbContext"/>. A string de conexão vem da configuração
+    /// Registra o <see cref="FinanceiroDbContext"/> e os repositórios (T-17). A string de conexão vem da configuração
     /// (<c>ConnectionStrings:Financeiro</c>), alimentada por user-secrets ou variável de ambiente (C-31).
     /// Ela só é lida quando o contexto é usado pela primeira vez.
     /// </summary>
@@ -26,6 +28,10 @@ public static class DependencyInjection
 
         services.AddDbContext<FinanceiroDbContext>((provider, options) =>
             Configure(options, ObterConnectionString(configuration), provider.GetRequiredService<CriadoEmInterceptor>()));
+
+        services.AddScoped<ISaidaRepository, SaidaRepository>();
+        services.AddScoped<IEntradaRepository, EntradaRepository>();
+        services.AddScoped<ICofrinhoRepository, CofrinhoRepository>();
 
         return services;
     }
