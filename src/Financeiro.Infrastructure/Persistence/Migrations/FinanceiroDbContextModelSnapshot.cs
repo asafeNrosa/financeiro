@@ -216,6 +216,30 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.ToTable("Cofrinho", (string)null);
                 });
 
+            modelBuilder.Entity("Financeiro.Domain.Entities.Configuracao", b =>
+                {
+                    b.Property<int>("Id")
+                        .HasColumnType("int");
+
+                    b.Property<int>("AnoInicial")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal>("SaldoInicialContaAri")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<decimal>("SaldoInicialContaAsafe")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.HasKey("Id");
+
+                    b.ToTable("Configuracao", (string)null);
+                });
+
             modelBuilder.Entity("Financeiro.Domain.Entities.DepositoCofrinho", b =>
                 {
                     b.Property<int>("Id")
