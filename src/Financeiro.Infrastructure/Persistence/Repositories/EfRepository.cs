@@ -8,7 +8,8 @@ namespace Financeiro.Infrastructure.Persistence.Repositories;
 /// Base dos repositórios com EF Core (D-02, D-16): gravar uma entidade nova e ler pela chave.
 /// <c>CriadoEm</c> é preenchido pelo <see cref="CriadoEmInterceptor"/> ao gravar (C-30).
 /// A violação de índice único vira <see cref="UniqueConstraintException"/> (D-25), e a de chave estrangeira,
-/// <see cref="ForeignKeyConstraintException"/> (D-27).
+/// <see cref="ForeignKeyConstraintException"/> (D-27). Impasse ou espera esgotada por trava vira
+/// <see cref="ConcurrentWriteException"/> (D-48).
 /// </summary>
 internal abstract class EfRepository<TEntity>(FinanceiroDbContext context)
     where TEntity : class
@@ -42,5 +43,23 @@ internal abstract class EfRepository<TEntity>(FinanceiroDbContext context)
         {
             throw new ForeignKeyConstraintException(exception);
         }
+        catch (Exception exception) when (EhDisputaPorTrava(exception))
+        {
+            throw new ConcurrentWriteException(exception);
+        }
+    }
+
+    /// <summary>O provedor embrulha esses erros, que considera transitórios, em mais de uma exceção.</summary>
+    private static bool EhDisputaPorTrava(Exception? exception)
+    {
+        for (; exception is not null; exception = exception.InnerException)
+        {
+            if (exception is MySqlException { ErrorCode: MySqlErrorCode.LockDeadlock or MySqlErrorCode.LockWaitTimeout })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

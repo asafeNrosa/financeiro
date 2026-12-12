@@ -518,6 +518,9 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
 
                     b.HasIndex("SerieId");
 
+                    b.HasIndex("SerieId", "Data")
+                        .IsUnique();
+
                     b.ToTable("Saida", null, t =>
                         {
                             t.HasCheckConstraint("CK_Saida_Valor_Positivo", "`Valor` > 0");

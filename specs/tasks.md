@@ -88,7 +88,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
 | T-35 | `POST /anos/{ano}/virar`: estender recorrentes ativas ao novo ano e manter parcelas | RF-20, RN-18, CA-24 | T-24 | Teste CA-24 passa (Internet o ano todo, Mecânica até março, saldos finais viram iniciais); séries recorrentes pagas com cofrinho (D-34) também são estendidas, passando o cofrinho ao `GeradorDeSeries` | ✔ |
-| T-36 | Idempotência da virada de ano | B-14, CA-25 | T-35 | Teste CA-25 passa: repetir a chamada não duplica nada | ☐ |
+| T-36 | Idempotência da virada de ano | B-14, CA-25 | T-35 | Teste CA-25 passa: repetir a chamada não duplica nada | ✔ |
 
 ## Fase 7 — Importação da planilha
 

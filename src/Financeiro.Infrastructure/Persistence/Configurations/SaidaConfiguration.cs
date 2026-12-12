@@ -21,6 +21,10 @@ internal sealed class SaidaConfiguration : IEntityTypeConfiguration<Saida>
         builder.HasIndex(x => x.Data);
         builder.HasIndex(x => x.SerieId);
 
+        // D-48 e B-14: uma ocorrência da série por data, para duas viradas simultâneas não duplicarem.
+        // As avulsas têm SerieId nulo e não são afetadas.
+        builder.HasIndex(x => new { x.SerieId, x.Data }).IsUnique();
+
         // Seção 4 do plano: único onde não nulo. No MariaDB, índice único já aceita vários NULL.
         builder.HasIndex(x => x.OrigemImportacao).IsUnique();
     }

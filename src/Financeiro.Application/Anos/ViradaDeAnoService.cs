@@ -21,7 +21,13 @@ public sealed class ViradaDeAnoService(
     IUnitOfWork unitOfWork,
     IClock clock)
 {
-    /// <summary>Gera tudo e grava numa única transação: ou todas as séries são estendidas, ou nenhuma (D-33).</summary>
+    public const string ViradaSimultaneaMessage =
+        "O ano foi virado ao mesmo tempo por outra requisição. Tente novamente.";
+
+    /// <summary>
+    /// Gera tudo e grava numa única transação: ou todas as séries são estendidas, ou nenhuma (D-33). Repetir não cria
+    /// nada (B-14); se outra virada gravar ao mesmo tempo, o índice único recusa esta, que é desfeita e devolve 422 (D-48).
+    /// </summary>
     public async Task<ViradaDeAnoResponse> VirarAsync(int ano, CancellationToken cancellationToken = default)
     {
         if (ano is < PainelService.AnoMinimo or > PainelService.AnoMaximo)
@@ -44,37 +50,51 @@ public sealed class ViradaDeAnoService(
                 $"Só é possível virar para um ano depois do ano inicial ({configuracao.AnoInicial}).");
         }
 
-        var estendidas = new List<(SerieSaida Serie, IReadOnlyList<Saida> Saidas)>();
-        await unitOfWork.ExecuteInTransactionAsync(async token =>
+        IReadOnlyList<(SerieSaida Serie, IReadOnlyList<Saida> Saidas)> estendidas = [];
+        try
         {
-            var cartoesPorId = (await cartoes.ListAsync(token)).ToDictionary(c => c.Id);
-            var cofrinhosPorId = (await cofrinhos.ListAsync(token)).ToDictionary(c => c.Id);
-
-            foreach (var (serie, ultimaOcorrencia) in await recorrentes.ListRecorrentesAtivasAsync(token))
-            {
-                if (!ViradaDeAno.Continua(serie, ano))
-                {
-                    continue;
-                }
-
-                var geradas = SaidasDaSerie.Gerar(
-                    serie,
-                    ano,
-                    ViradaDeAno.PrimeiroMesAGerar(serie, ultimaOcorrencia),
-                    serie.CartaoId is { } cartaoId ? cartoesPorId[cartaoId] : null,
-                    serie.CofrinhoId is { } cofrinhoId ? cofrinhosPorId[cofrinhoId] : null);
-                if (geradas.Count > 0)
-                {
-                    estendidas.Add((serie, geradas));
-                }
-            }
-
-            await saidas.AddRangeAsync(estendidas.SelectMany(e => e.Saidas), token);
-        }, cancellationToken);
+            await unitOfWork.ExecuteInTransactionAsync(
+                async token => estendidas = await EstenderAsync(ano, token), cancellationToken);
+        }
+        catch (Exception exception) when (exception is UniqueConstraintException or ConcurrentWriteException)
+        {
+            throw new BusinessRuleException(ViradaSimultaneaMessage);
+        }
 
         return new ViradaDeAnoResponse(
             ano,
             estendidas.Sum(e => e.Saidas.Count),
             estendidas.Select(e => SerieEstendidaResponse.De(e.Serie, e.Saidas)).ToList());
+    }
+
+    private async Task<IReadOnlyList<(SerieSaida Serie, IReadOnlyList<Saida> Saidas)>> EstenderAsync(
+        int ano, CancellationToken cancellationToken)
+    {
+        var estendidas = new List<(SerieSaida Serie, IReadOnlyList<Saida> Saidas)>();
+        var cartoesPorId = (await cartoes.ListAsync(cancellationToken)).ToDictionary(c => c.Id);
+        var cofrinhosPorId = (await cofrinhos.ListAsync(cancellationToken)).ToDictionary(c => c.Id);
+
+        foreach (var (serie, ultimaOcorrencia) in await recorrentes.ListRecorrentesAtivasAsync(cancellationToken))
+        {
+            if (!ViradaDeAno.Continua(serie, ano))
+            {
+                continue;
+            }
+
+            var geradas = SaidasDaSerie.Gerar(
+                serie,
+                ano,
+                ViradaDeAno.PrimeiroMesAGerar(serie, ultimaOcorrencia),
+                serie.CartaoId is { } cartaoId ? cartoesPorId[cartaoId] : null,
+                serie.CofrinhoId is { } cofrinhoId ? cofrinhosPorId[cofrinhoId] : null);
+            if (geradas.Count > 0)
+            {
+                estendidas.Add((serie, geradas));
+            }
+        }
+
+        await saidas.AddRangeAsync(estendidas.SelectMany(e => e.Saidas), cancellationToken);
+
+        return estendidas;
     }
 }
