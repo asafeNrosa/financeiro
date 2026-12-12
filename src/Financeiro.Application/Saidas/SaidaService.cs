@@ -151,9 +151,7 @@ public sealed partial class SaidaService(
             await series.AddAsync(serie, token);
 
             // D-08 e D-33: o ano de referência da recorrente é o ano da data de início; a parcelada gera tudo (B-02).
-            geradas = GeradorDeSeries.Gerar(serie, serie.DataInicio.Year, cofrinho: cofrinho)
-                .Select(gerada => ComFatura(gerada, cartao))
-                .ToList();
+            geradas = SaidasDaSerie.Gerar(serie, serie.DataInicio.Year, aPartirDe: null, cartao, cofrinho);
             await saidas.AddRangeAsync(geradas, token);
         }, cancellationToken);
 
@@ -198,33 +196,6 @@ public sealed partial class SaidaService(
             dataInicio,
             request.Recorrencia?.Fim,
             request.Parcelas);
-    }
-
-    /// <summary>
-    /// RN-08, D-09 e D-10: na série no crédito, cada saída gerada recebe a fatura calculada para a data dela,
-    /// com os dias do cartão no momento do lançamento. Fora do crédito, a saída fica como o gerador a criou.
-    /// </summary>
-    private static Saida ComFatura(Saida gerada, Cartao? cartao)
-    {
-        if (cartao is null)
-        {
-            return gerada;
-        }
-
-        var fatura = FaturaCalculator.Calcular(gerada.Data, cartao.DiaFechamento, cartao.DiaVencimento);
-        return Saida.Criar(
-            gerada.Data,
-            gerada.CategoriaId,
-            gerada.Descricao,
-            gerada.Valor,
-            gerada.FormaPagamento,
-            pessoa: gerada.Pessoa,
-            cartaoId: gerada.CartaoId,
-            vencimento: gerada.Vencimento,
-            faturaReferencia: fatura.FaturaReferencia,
-            faturaVencimento: fatura.FaturaVencimento,
-            serieId: gerada.SerieId,
-            numeroParcela: gerada.NumeroParcela);
     }
 
     /// <summary>422 (B-05, D-31): categoria, cartão ou cofrinho desativado não entra em lançamento novo.</summary>

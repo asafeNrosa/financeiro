@@ -33,6 +33,7 @@ public static class DependencyInjection
 
         services.AddScoped<ISaidaRepository, SaidaRepository>();
         services.AddScoped<ISerieSaidaRepository, SerieSaidaRepository>();
+        services.AddScoped<IRecorrenteAtivaRepository, SerieSaidaRepository>();
         services.AddScoped<IUnitOfWork, EfUnitOfWork>();
         services.AddScoped<IEntradaRepository, EntradaRepository>();
         services.AddScoped<ICofrinhoRepository, CofrinhoRepository>();
