@@ -27,17 +27,18 @@ internal static partial class TextosDaPlanilha
     public static readonly IReadOnlyDictionary<string, TitularCofrinho> Titulares =
         Enum.GetValues<TitularCofrinho>().ToDictionary(t => t.ToString(), Comparador);
 
-    /// <summary>D-50: blocos de SAÍDAS que têm outro nome no sistema.</summary>
+    /// <summary>RF-01, D-50 e D-52: blocos de SAÍDAS que têm outro nome no sistema.</summary>
     public static readonly IReadOnlyDictionary<string, string> AliasDeCategoria =
-        new Dictionary<string, string>(Comparador) { ["PREVIDÊNCIA"] = "Previdência & Seguros" };
+        new Dictionary<string, string>(Comparador)
+        {
+            ["PREVIDÊNCIA"] = "Previdência & Seguros",
+            ["ABASTECIMENTOS"] = "Veículos",
+            ["MERCADO"] = "Alimentação",
+        };
 
     /// <summary>D-50: blocos que indicam o cartão, e não a categoria; os itens vão para Extras.</summary>
     public static readonly IReadOnlySet<string> BlocosDeCartao =
         new HashSet<string>(["CARTÃO ARI", "CARTÃO ASAFE"], Comparador);
-
-    /// <summary>D-50: categorias que a importação cria se faltarem, com o nome que recebem.</summary>
-    public static readonly IReadOnlyDictionary<string, string> CategoriasACriar =
-        new Dictionary<string, string>(Comparador) { ["ABASTECIMENTOS"] = "Abastecimentos", ["MERCADO"] = "Mercado" };
 
     public static readonly IReadOnlyDictionary<string, FormaDaPlanilha> Formas = CriarFormas();
 

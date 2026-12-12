@@ -13,7 +13,7 @@ using Financeiro.Domain.Services;
 namespace Financeiro.Application.Importacoes;
 
 /// <summary>
-/// RF-21, B-09 e D-49 a D-51: importa a planilha (saldos iniciais, cofrinhos, entradas, saídas e aportes) numa única
+/// RF-21, B-09 e D-49 a D-52: importa a planilha (saldos iniciais, cofrinhos, entradas, saídas e aportes) numa única
 /// transação e devolve o relatório. Linha problemática é ignorada com o motivo, e as outras entram. O
 /// <see cref="SaldoGuard"/> não é chamado: é histórico, e saldo negativo aparece como alerta (RF-19).
 /// </summary>
@@ -347,7 +347,7 @@ public sealed class ImportacaoService(
         });
     }
 
-    /// <summary>RF-06, D-50 e D-51: saídas individuais, sem série. Forma vazia é "A definir" (B-12).</summary>
+    /// <summary>RF-06 e D-50 a D-52: saídas individuais, sem série. Forma vazia é "A definir" (B-12).</summary>
     private async Task ImportarSaidasAsync(
         int ano,
         IReadOnlyList<LinhaMensal> linhas,
@@ -364,6 +364,7 @@ public sealed class ImportacaoService(
 
         var cartoesPorPessoa = new Dictionary<Pessoa, Cartao>();
         var paraExtras = new Dictionary<string, int>(TextosDaPlanilha.Comparador);
+        var linhasComAlias = new HashSet<int>();
         var novas = new List<Saida>();
 
         await ImportarMesesAsync(linhas, relatorio, async (linha, mes) =>
@@ -378,7 +379,7 @@ public sealed class ImportacaoService(
             var valor = ValorDe(mes.Valor);
             var data = DataDe(ano, mes.Mes);
 
-            // Confere o valor antes de criar categoria ou cartão, para uma linha inválida não deixar cadastro sem uso.
+            // Confere o valor antes de criar o cartão, para uma linha inválida não deixar cadastro sem uso.
             _ = Saida.Criar(data, 0, descricao, valor, FormaPagamento.ADefinir);
 
             var (forma, cofrinho) = mes.Forma is null
@@ -389,7 +390,7 @@ public sealed class ImportacaoService(
                 throw new LinhaIgnoradaException(CompartilhadoSemPessoaMotivo);
             }
 
-            var categoria = await ObterCategoriaAsync(linha.Grupo, categoriasPorNome, relatorio, cancellationToken);
+            var categoria = ObterCategoria(linha.Grupo, categoriasPorNome);
             var cartao = forma?.Forma == FormaPagamento.Credito
                 ? await ObterCartaoAsync(forma.Pessoa!.Value, cartoesPorPessoa, relatorio, cancellationToken)
                 : null;
@@ -399,6 +400,12 @@ public sealed class ImportacaoService(
             if (TextosDaPlanilha.BlocosDeCartao.Contains(linha.Grupo!))
             {
                 paraExtras[linha.Grupo!] = paraExtras.GetValueOrDefault(linha.Grupo!) + 1;
+            }
+            else if (TextosDaPlanilha.AliasDeCategoria.ContainsKey(linha.Grupo!) && linhasComAlias.Add(linha.Linha))
+            {
+                // D-52: um aviso por linha da planilha, e não por mês.
+                relatorio.Avisar(
+                    $"Linha {linha.Linha}: categoria \"{linha.Grupo}\" importada como \"{categoria.Nome}\".");
             }
         });
 
@@ -577,9 +584,8 @@ public sealed class ImportacaoService(
 
     private static LinhaIgnoradaException CofrinhoInexistente(string nome) => new($"Cofrinho inexistente: \"{nome}\".");
 
-    /// <summary>D-50: categoria do bloco, com o alias, os blocos de cartão (Extras) e as que a importação cria.</summary>
-    private async Task<Categoria> ObterCategoriaAsync(
-        string? bloco, Dictionary<string, Categoria> porNome, RelatorioDaAba relatorio, CancellationToken cancellationToken)
+    /// <summary>D-50 e D-52: categoria do bloco, com o alias e os blocos de cartão (Extras). Nenhuma é criada.</summary>
+    private static Categoria ObterCategoria(string? bloco, Dictionary<string, Categoria> porNome)
     {
         if (bloco is null)
         {
@@ -590,21 +596,12 @@ public sealed class ImportacaoService(
             ? TextosDaPlanilha.CategoriaExtras
             : TextosDaPlanilha.AliasDeCategoria.GetValueOrDefault(bloco, bloco);
 
-        if (porNome.TryGetValue(nome, out var categoria))
-        {
-            return categoria.Ativa ? categoria : throw new LinhaIgnoradaException(SaidaService.CategoriaDesativadaMessage);
-        }
-
-        if (!TextosDaPlanilha.CategoriasACriar.TryGetValue(nome, out var nomeNovo))
+        if (!porNome.TryGetValue(nome, out var categoria))
         {
             throw new LinhaIgnoradaException($"Categoria desconhecida: \"{bloco}\".");
         }
 
-        categoria = Categoria.Criar(nomeNovo);
-        await categorias.AddAsync(categoria, cancellationToken);
-        porNome.Add(categoria.Nome, categoria);
-        relatorio.Avisar($"Categoria criada: \"{categoria.Nome}\".");
-        return categoria;
+        return categoria.Ativa ? categoria : throw new LinhaIgnoradaException(SaidaService.CategoriaDesativadaMessage);
     }
 
     /// <summary>D-50: o cartão genérico "Crédito Ari" ou "Crédito Asafe", criado sem dias se não existir (D-10, C-17).</summary>

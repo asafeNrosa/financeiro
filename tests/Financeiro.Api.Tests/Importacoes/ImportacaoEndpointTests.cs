@@ -365,9 +365,11 @@ public sealed class ImportacaoEndpointTests(TestDatabaseFixture database) : IAsy
         Assert.Contains("tem dias cadastrados", Assert.Single(relatorio.Avisos));
     }
 
+    /// <summary>RF-01 e D-52: o alias leva a uma categoria da carga, com um aviso por linha; nenhuma é criada.</summary>
     [Fact]
-    public async Task RF21_Categorias_AliasCriadasEBlocosDeCartao()
+    public async Task RF21_Categorias_AliasEBlocosDeCartao_SemCriarCategoria()
     {
+        var categoriasAntes = (await Ler(c => c.Categorias)).Select(c => (c.Id, c.Nome)).Order().ToList();
         _planilha
             .Saida(4, "PREVIDÊNCIA", "Seguro de vida", (1, 10, "PIX Ari"))
             .Saida(5, "ABASTECIMENTOS", "Gasolina", (1, 20, "PIX Asafe"), (2, 20, "PIX Asafe"))
@@ -379,18 +381,25 @@ public sealed class ImportacaoEndpointTests(TestDatabaseFixture database) : IAsy
 
         Assert.Empty(relatorio.Ignoradas);
         var nomes = (await Ler(c => c.Categorias)).ToDictionary(c => c.Id, c => c.Nome);
-        Assert.Equal(15, nomes.Count);
+        Assert.Equal(13, nomes.Count);
+        Assert.Equal(categoriasAntes, nomes.Select(n => (n.Key, n.Value)).Order());
         Assert.Equal(
             [
                 ("Seguro de vida", "Previdência & Seguros"),
-                ("Gasolina", "Abastecimentos"),
-                ("Compra do mês", "Mercado"),
+                ("Gasolina", "Veículos"),
+                ("Compra do mês", "Alimentação"),
                 ("Loja", "Extras"),
                 ("Livro", "Extras"),
             ],
             (await Saidas()).Where(s => s.Data.Month == 1).Select(s => (s.Descricao, nomes[s.CategoriaId])));
-        Assert.Contains("Categoria criada: \"Abastecimentos\".", relatorio.Avisos);
-        Assert.Contains("Categoria criada: \"Mercado\".", relatorio.Avisos);
+        Assert.Equal(
+            [
+                "Linha 4: categoria \"PREVIDÊNCIA\" importada como \"Previdência & Seguros\".",
+                "Linha 5: categoria \"ABASTECIMENTOS\" importada como \"Veículos\".",
+                "Linha 6: categoria \"MERCADO\" importada como \"Alimentação\".",
+            ],
+            relatorio.Avisos.Where(a => a.StartsWith("Linha ")));
+        Assert.DoesNotContain(relatorio.Avisos, a => a.Contains("Categoria criada"));
         Assert.Contains("2 lançamento(s) do bloco CARTÃO ARI foram para a categoria Extras.", relatorio.Avisos);
         Assert.Contains("1 lançamento(s) do bloco CARTÃO ASAFE foram para a categoria Extras.", relatorio.Avisos);
     }
@@ -443,7 +452,8 @@ public sealed class ImportacaoEndpointTests(TestDatabaseFixture database) : IAsy
         Assert.Equal(ImportacaoService.CelulaComFormulaMotivo, Motivo(17));
         Assert.All(new[] { 9, 10, 11, 14, 15 }, linha => Assert.StartsWith("Valor inválido: ", Motivo(linha)));
 
-        // A linha inválida de MERCADO não deixa uma categoria sem uso.
+        // D-52: nenhuma categoria é criada, e a linha inválida de MERCADO não gera o aviso do alias.
+        Assert.Empty(relatorio.Avisos);
         Assert.Equal(13, (await Ler(c => c.Categorias)).Count);
     }
 
