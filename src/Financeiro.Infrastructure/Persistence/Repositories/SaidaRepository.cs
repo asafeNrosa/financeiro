@@ -5,7 +5,8 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Financeiro.Infrastructure.Persistence.Repositories;
 
-internal sealed class SaidaRepository(FinanceiroDbContext context) : EfRepository<Saida>(context), ISaidaRepository
+internal sealed class SaidaRepository(FinanceiroDbContext context)
+    : EfRepository<Saida>(context), ISaidaRepository, ICompraNoCreditoRepository
 {
     public async Task AddRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default)
     {
@@ -17,6 +18,18 @@ internal sealed class SaidaRepository(FinanceiroDbContext context) : EfRepositor
         int serieId, DateOnly aPartirDe, CancellationToken cancellationToken = default) =>
         await Context.Saidas
             .Where(s => s.SerieId == serieId && s.Data >= aPartirDe)
+            .OrderBy(s => s.Data)
+            .ThenBy(s => s.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Saida>> ListComprasDoCartaoAsync(
+        int cartaoId, DateOnly referenciaDe, DateOnly referenciaAte, CancellationToken cancellationToken = default) =>
+        await Context.Saidas
+            .AsNoTracking()
+            .Where(s => s.FormaPagamento == FormaPagamento.Credito
+                && s.CartaoId == cartaoId
+                && s.FaturaReferencia >= referenciaDe
+                && s.FaturaReferencia <= referenciaAte)
             .OrderBy(s => s.Data)
             .ThenBy(s => s.Id)
             .ToListAsync(cancellationToken);

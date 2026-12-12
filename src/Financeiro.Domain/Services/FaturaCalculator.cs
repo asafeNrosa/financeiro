@@ -38,6 +38,21 @@ public static class FaturaCalculator
         return CalcularComDias(dataCompra, mesDaCompra, fechamento, vencimento);
     }
 
+    /// <summary>
+    /// D-41: data de fechamento da fatura de <paramref name="faturaReferencia"/> com os dias informados, com o ajuste de fim
+    /// de mês da B-11. Sem os dois dias (compatibilidade, D-10), não há fechamento: devolve <c>null</c>.
+    /// </summary>
+    public static DateOnly? DataDeFechamento(DateOnly faturaReferencia, int? diaFechamento, int? diaVencimento)
+    {
+        Guard.DiaDoMes(diaFechamento, nameof(diaFechamento));
+        Guard.DiaDoMes(diaVencimento, nameof(diaVencimento));
+        Guard.PrimeiroDiaDoMes(faturaReferencia, nameof(faturaReferencia));
+
+        return diaFechamento is { } fechamento && diaVencimento is not null
+            ? DiaNoMes(faturaReferencia, fechamento)
+            : null;
+    }
+
     private static FaturaDaCompra CalcularComDias(
         DateOnly dataCompra, DateOnly mesDaCompra, int diaFechamento, int diaVencimento)
     {

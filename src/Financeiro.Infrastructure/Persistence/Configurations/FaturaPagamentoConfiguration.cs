@@ -11,6 +11,9 @@ internal sealed class FaturaPagamentoConfiguration : IEntityTypeConfiguration<Fa
         builder.ToTable("FaturaPagamento");
         builder.HasKey(x => x.Id);
 
+        // D-41: no máximo um pagamento por cartão e mês de referência.
+        builder.HasIndex(x => new { x.CartaoId, x.MesReferencia }).IsUnique();
+
         builder.HasOne<Cartao>().WithMany().HasForeignKey(x => x.CartaoId).OnDelete(DeleteBehavior.Restrict);
     }
 }

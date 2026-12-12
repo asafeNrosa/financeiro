@@ -431,7 +431,8 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CartaoId");
+                    b.HasIndex("CartaoId", "MesReferencia")
+                        .IsUnique();
 
                     b.ToTable("FaturaPagamento", (string)null);
                 });

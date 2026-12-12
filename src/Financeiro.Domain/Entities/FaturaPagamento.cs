@@ -28,4 +28,7 @@ public sealed class FaturaPagamento
         MesReferencia = Guard.PrimeiroDiaDoMes(mesReferencia, "mesReferencia"),
         DataPagamento = dataPagamento,
     };
+
+    /// <summary>D-41: pagar de novo a fatura já paga grava a data informada (com a mesma data, nada muda).</summary>
+    public void AlterarDataPagamento(DateOnly dataPagamento) => DataPagamento = dataPagamento;
 }
