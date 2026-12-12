@@ -96,7 +96,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 |---|---|---|---|---|---|
 | T-37 | Importar `.xlsx` (saldos iniciais, cofrinhos, entradas e saídas) com ClosedXML e relatório | RF-21, D-17, B-09 | T-24, T-22, T-20 | Teste com planilha fictícia: relatório lista importadas e ignoradas, com o motivo | ✔ |
 | T-38 | Importação sem duplicar, com chave de origem | B-10, CA-13 | T-37 | Teste CA-13 passa | ✔ |
-| T-39 | Gabarito: importar a planilha de exemplo e comparar saldos e Comprometido | C-17, CA-12 | T-38, T-30 | Teste CA-12 passa, ao centavo | ☐ |
+| T-39 | Gabarito: importar a planilha de exemplo e comparar saldos e Comprometido | C-17, CA-12 | T-38, T-30 | Teste CA-12 passa, ao centavo | ✔ |
 
 ## Fase 8 — Front-end (Angular)
 
