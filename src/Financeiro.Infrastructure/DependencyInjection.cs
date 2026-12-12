@@ -1,7 +1,9 @@
+using Financeiro.Application.Importacoes;
 using Financeiro.Application.Repositories;
 using Financeiro.Domain;
 using Financeiro.Infrastructure.Persistence;
 using Financeiro.Infrastructure.Persistence.Repositories;
+using Financeiro.Infrastructure.Planilhas;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -45,6 +47,7 @@ public static class DependencyInjection
         services.AddScoped<IFaturaPagamentoRepository, FaturaPagamentoRepository>();
         services.AddScoped<ICompraNoCreditoRepository, SaidaRepository>();
         services.AddScoped<ISaidaParaAlertaRepository, SaidaRepository>();
+        services.AddSingleton<IPlanilhaReader, ClosedXmlPlanilhaReader>();
 
         return services;
     }

@@ -102,4 +102,16 @@ public class DepositoCofrinhoTests
         Assert.Equal(100m, deposito.Valor);
         Assert.Equal(1, deposito.CofrinhoId);
     }
+
+    /// <summary>B-10 e D-51: a chave de origem do aporte importado fica mesmo depois da edição.</summary>
+    [Fact]
+    public void RF21_OrigemImportacao_EhGravada_EAEdicaoNaoMuda()
+    {
+        var cofrinho = NovoCofrinho(TitularCofrinho.Ari);
+        var deposito = DepositoCofrinho.CriarNoCofrinho(Dia, 100m, cofrinho, null, "planilha:1");
+
+        deposito.Editar(DepositoCofrinho.CriarNoCofrinho(Dia, 90m, cofrinho, null));
+
+        Assert.Equal(("planilha:1", 90m), (deposito.OrigemImportacao, deposito.Valor));
+    }
 }

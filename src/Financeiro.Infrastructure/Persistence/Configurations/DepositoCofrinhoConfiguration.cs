@@ -10,7 +10,11 @@ internal sealed class DepositoCofrinhoConfiguration : IEntityTypeConfiguration<D
     {
         MovimentoConstraints.ValorPositivo(builder, "DepositoCofrinho");
         builder.HasKey(x => x.Id);
+        builder.Property(x => x.OrigemImportacao).HasMaxLength(MovimentoConstraints.OrigemImportacaoMaxLength);
 
         builder.HasOne<Cofrinho>().WithMany().HasForeignKey(x => x.CofrinhoId).OnDelete(DeleteBehavior.Restrict);
+
+        // Seção 4 do plano e D-51: único onde não nulo. No MariaDB, índice único já aceita vários NULL.
+        builder.HasIndex(x => x.OrigemImportacao).IsUnique();
     }
 }

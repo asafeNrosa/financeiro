@@ -132,4 +132,18 @@ public class CofrinhoTests
 
         Assert.False(cofrinho.Ativo);
     }
+
+    /// <summary>D-51: só a importação altera o saldo inicial, com as mesmas regras da criação.</summary>
+    [Fact]
+    public void RF21_InformarSaldoInicial_TrocaSoOSaldo_ERecusaValorInvalido()
+    {
+        var cofrinho = Cofrinho.Criar("Fictício", TitularCofrinho.Ari, "Viagem", 0m, 500m);
+
+        cofrinho.InformarSaldoInicial(150.25m);
+
+        Assert.Equal((150.25m, 500m, "Viagem"), (cofrinho.SaldoInicial, cofrinho.Meta, cofrinho.Objetivo));
+        Assert.Throws<DomainException>(() => cofrinho.InformarSaldoInicial(-1m));
+        Assert.Throws<DomainException>(() => cofrinho.InformarSaldoInicial(10.005m));
+        Assert.Equal(150.25m, cofrinho.SaldoInicial);
+    }
 }

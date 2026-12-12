@@ -55,6 +55,12 @@ public sealed class Cofrinho
         Meta = novaMeta;
     }
 
+    /// <summary>
+    /// RF-21 e D-51: saldo inicial vindo da importação da planilha, o único caminho que o altera depois da criação (D-27).
+    /// </summary>
+    public void InformarSaldoInicial(decimal saldoInicial) =>
+        SaldoInicial = Guard.NaoNegativo(saldoInicial, "saldoInicial");
+
     /// <summary>B-04: desativar mantém o cofrinho e os lançamentos. Desativar de novo não muda nada.</summary>
     public void Desativar() => Ativo = false;
 

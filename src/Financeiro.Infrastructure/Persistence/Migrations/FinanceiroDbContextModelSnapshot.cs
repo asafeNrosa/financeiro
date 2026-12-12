@@ -350,6 +350,10 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly>("Data")
                         .HasColumnType("date");
 
+                    b.Property<string>("OrigemImportacao")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
                     b.Property<decimal>("Valor")
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
@@ -357,6 +361,9 @@ namespace Financeiro.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("CofrinhoId");
+
+                    b.HasIndex("OrigemImportacao")
+                        .IsUnique();
 
                     b.ToTable("DepositoCofrinho", null, t =>
                         {

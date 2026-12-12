@@ -16,13 +16,16 @@ public sealed class DepositoCofrinho
     public decimal Valor { get; private set; }
     public int CofrinhoId { get; private set; }
     public Pessoa ContaOrigem { get; private set; }
+    public string? OrigemImportacao { get; private set; }
 
-    public static DepositoCofrinho Criar(DateOnly data, decimal valor, int cofrinhoId, Pessoa contaOrigem) => new()
+    public static DepositoCofrinho Criar(
+        DateOnly data, decimal valor, int cofrinhoId, Pessoa contaOrigem, string? origemImportacao = null) => new()
     {
         Data = data,
         Valor = Guard.ValorPositivo(valor),
         CofrinhoId = cofrinhoId,
         ContaOrigem = contaOrigem,
+        OrigemImportacao = origemImportacao,
     };
 
     public const string ContaOrigemObrigatoriaMessage =
@@ -33,17 +36,18 @@ public sealed class DepositoCofrinho
     /// <paramref name="contaOrigem"/> é obrigatória; no individual, a origem é a conta do titular (se vier outra, é recusada).
     /// </summary>
     /// <exception cref="DomainException">Valor inválido (D-29) ou conta de origem inválida.</exception>
-    public static DepositoCofrinho CriarNoCofrinho(DateOnly data, decimal valor, Cofrinho cofrinho, Pessoa? contaOrigem)
+    public static DepositoCofrinho CriarNoCofrinho(
+        DateOnly data, decimal valor, Cofrinho cofrinho, Pessoa? contaOrigem, string? origemImportacao = null)
     {
         ArgumentNullException.ThrowIfNull(cofrinho);
         var valorValidado = Guard.ValorPositivo(valor);
 
-        return Criar(data, valorValidado, cofrinho.Id, ResolverContaOrigem(cofrinho, contaOrigem));
+        return Criar(data, valorValidado, cofrinho.Id, ResolverContaOrigem(cofrinho, contaOrigem), origemImportacao);
     }
 
     /// <summary>
     /// RF-12 e D-39: troca data, valor e conta de origem pelos de <paramref name="novosDados"/>, criado por
-    /// <see cref="CriarNoCofrinho"/> (que já validou os valores). Mantém o <c>Id</c>, o <c>CriadoEm</c> e o cofrinho:
+    /// <see cref="CriarNoCofrinho"/> (que já validou os valores). Mantém o <c>Id</c>, o <c>CriadoEm</c>, a origem da importação (B-10) e o cofrinho:
     /// o cofrinho não muda na edição (para trocar, exclui-se o depósito e cria-se outro).
     /// </summary>
     /// <exception cref="ArgumentException"><paramref name="novosDados"/> é de outro cofrinho.</exception>
