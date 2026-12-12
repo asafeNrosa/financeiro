@@ -2,12 +2,13 @@ using System.Globalization;
 using Financeiro.Application.Errors;
 using Financeiro.Application.Repositories;
 using Financeiro.Domain.Entities;
+using Financeiro.Domain.Enums;
 using Financeiro.Domain.Services;
 
 namespace Financeiro.Application.Paineis;
 
 /// <summary>
-/// RF-15, RF-16 e D-15: carrega os movimentos e devolve os 7 indicadores do painel (T-30, D-42).
+/// RF-15, RF-16 e D-15: carrega os movimentos e devolve os 7 indicadores do painel (T-30, T-31, D-42, D-43).
 /// As contas ficam no Domínio: <see cref="PainelCalculator"/> e <see cref="TotaisDoPeriodoCalculator"/>.
 /// </summary>
 public sealed class PainelService(
@@ -27,12 +28,13 @@ public sealed class PainelService(
     /// <summary>
     /// D-42: <paramref name="ano"/> e <paramref name="mes"/> (nulo = ano inteiro) definem o período dos totais;
     /// <paramref name="posicao"/> (<c>inicio</c> ou o mês, de 1 a 12) define a data dos saldos e do Comprometido e,
-    /// sem ela, vale o fim do período.
+    /// sem ela, vale o fim do período. D-43: o <paramref name="filtro"/> vale por interseção (RN-16).
     /// </summary>
     public async Task<PainelResponse> ObterAsync(
-        int? ano, int? mes, string? posicao, CancellationToken cancellationToken = default)
+        int? ano, int? mes, string? posicao, FiltroPainel filtro, CancellationToken cancellationToken = default)
     {
-        Validar(ano, mes, posicao);
+        ArgumentNullException.ThrowIfNull(filtro);
+        Validar(ano, mes, posicao, filtro);
 
         var de = new DateOnly(ano!.Value, mes ?? 1, 1);
         var ate = FimDoMes(ano.Value, mes ?? 12);
@@ -44,9 +46,10 @@ public sealed class PainelService(
         };
 
         var movimentos = await MovimentosAsync(cancellationToken);
-        var painel = PainelCalculator.Calcular(
-            dataDaPosicao, movimentos, await cofrinhos.ListAsync(cancellationToken), Categoria.IdsDeDivida);
-        var totais = TotaisDoPeriodoCalculator.Calcular(de, ate, movimentos.Entradas, movimentos.Saidas);
+        var todosOsCofrinhos = await cofrinhos.ListAsync(cancellationToken);
+        var painel = PainelCalculator.Calcular(dataDaPosicao, movimentos, todosOsCofrinhos, Categoria.IdsDeDivida, filtro);
+        var totais = TotaisDoPeriodoCalculator.Calcular(
+            de, ate, movimentos.Entradas, movimentos.Saidas, todosOsCofrinhos, filtro);
 
         return PainelResponse.De(painel, totais);
     }
@@ -64,7 +67,7 @@ public sealed class PainelService(
             await transferencias.ListAsync(cancellationToken));
     }
 
-    private static void Validar(int? ano, int? mes, string? posicao)
+    private static void Validar(int? ano, int? mes, string? posicao, FiltroPainel filtro)
     {
         var erros = new Dictionary<string, string[]>();
         if (ano is null)
@@ -84,6 +87,16 @@ public sealed class PainelService(
         if (posicao is not (null or PosicaoInicioDoAno) && LerMes(posicao) is null)
         {
             erros["posicao"] = [$"A posição deve ser \"{PosicaoInicioDoAno}\" (início do ano) ou um mês de 1 a 12 (fim do mês)."];
+        }
+
+        if (filtro.Responsavel is { } pessoa && !Enum.IsDefined(pessoa))
+        {
+            erros["pessoa"] = ["A pessoa deve ser Ari ou Asafe."];
+        }
+
+        if (filtro.FormaPagamento is { } forma && !Enum.IsDefined(forma))
+        {
+            erros["forma"] = ["A forma de pagamento não existe."];
         }
 
         if (erros.Count > 0)

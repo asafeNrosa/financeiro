@@ -14,6 +14,28 @@ public sealed record TotaisDoPeriodo(decimal Entradas, decimal Saidas);
 /// </summary>
 public static class TotaisDoPeriodoCalculator
 {
+    /// <summary>
+    /// RN-16 e D-43: com filtros, as entradas respondem só ao responsável (a pessoa da entrada, RN-14), e as saídas,
+    /// a todos, com o mesmo critério do Comprometido (<see cref="PainelCalculator.FiltrarSaidas"/>).
+    /// </summary>
+    public static TotaisDoPeriodo Calcular(
+        DateOnly de,
+        DateOnly ate,
+        IEnumerable<Entrada> entradas,
+        IEnumerable<Saida> saidas,
+        IEnumerable<Cofrinho> cofrinhos,
+        FiltroPainel filtro)
+    {
+        ArgumentNullException.ThrowIfNull(entradas);
+        ArgumentNullException.ThrowIfNull(filtro);
+
+        return Calcular(
+            de,
+            ate,
+            entradas.Where(e => filtro.Responsavel is null || e.Pessoa == filtro.Responsavel),
+            PainelCalculator.FiltrarSaidas(saidas, cofrinhos, filtro));
+    }
+
     public static TotaisDoPeriodo Calcular(
         DateOnly de, DateOnly ate, IEnumerable<Entrada> entradas, IEnumerable<Saida> saidas)
     {

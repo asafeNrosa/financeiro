@@ -66,7 +66,7 @@ public static class PainelCalculator
         var disponivel = CalcularDisponivel(posicao, movimentos, filtro.Responsavel);
         var reservado = CalcularReservado(posicao, movimentos, todosOsCofrinhos, filtro.Responsavel);
         var comprometido = ComprometidoCalculator.Calcular(
-            posicao, SaidasDoFiltro(movimentos.Saidas, todosOsCofrinhos, filtro), categoriasDeDivida);
+            posicao, FiltrarSaidas(movimentos.Saidas, todosOsCofrinhos, filtro), categoriasDeDivida);
 
         return new Painel(
             disponivel,
@@ -92,9 +92,17 @@ public static class PainelCalculator
             .Where(c => responsavel is null || TitularEh(c.Titular, responsavel.Value))
             .Sum(c => SaldoCofrinhoCalculator.Calcular(c, movimentos.Depositos, movimentos.Saidas, posicao).Saldo);
 
-    private static IEnumerable<Saida> SaidasDoFiltro(
-        IEnumerable<Saida> saidas, IReadOnlyCollection<Cofrinho> cofrinhos, FiltroPainel filtro)
+    /// <summary>
+    /// RN-16 e D-43: as saídas que passam por todos os filtros, por interseção. É a base do Comprometido e do
+    /// Total de saídas (<see cref="TotaisDoPeriodoCalculator"/>), para os dois usarem o mesmo critério.
+    /// </summary>
+    public static IEnumerable<Saida> FiltrarSaidas(
+        IEnumerable<Saida> saidas, IEnumerable<Cofrinho> cofrinhos, FiltroPainel filtro)
     {
+        ArgumentNullException.ThrowIfNull(saidas);
+        ArgumentNullException.ThrowIfNull(cofrinhos);
+        ArgumentNullException.ThrowIfNull(filtro);
+
         var filtradas = saidas;
 
         if (filtro.CartaoId is { } cartaoId)

@@ -65,6 +65,34 @@ public class TotaisDoPeriodoCalculatorTests
             new DateOnly(2027, 3, 1), new DateOnly(2027, 3, 31), [], [compra]).Saidas);
     }
 
+    /// <summary>RN-16 e D-43: categoria, forma e cartão mudam só as saídas; o responsável muda os dois totais.</summary>
+    [Fact]
+    public void RN16_EntradasRespondemSoAoResponsavel_ESaidasATodosOsFiltros()
+    {
+        var compartilhado = Cofrinho.Criar("Casa nova", TitularCofrinho.Compartilhado, null, 0m, 0m);
+        typeof(Cofrinho).GetProperty("Id")!.SetValue(compartilhado, 5);
+        Entrada[] entradas = [NovaEntrada(De, 10m), NovaEntrada(De, 20m, Pessoa.Asafe)];
+        Saida[] saidas =
+        [
+            NovaSaida(De, 1m), // categoria 1, PIX da Ari
+            Saida.Criar(De, 2, "Compra", 2m, FormaPagamento.Credito, Pessoa.Asafe, cartaoId: 7),
+            Saida.Criar(De, 2, "Conta", 4m, FormaPagamento.ADefinir), // sem responsável (RN-01)
+            Saida.Criar(De, 2, "Sofá", 8m, FormaPagamento.Cofrinho, cofrinhoId: 5,
+                pessoaCofrinhoCompartilhado: Pessoa.Ari), // RN-20: da pessoa informada
+        ];
+
+        TotaisDoPeriodo Filtrar(FiltroPainel filtro) =>
+            TotaisDoPeriodoCalculator.Calcular(De, Ate, entradas, saidas, [compartilhado], filtro);
+
+        Assert.Equal(new TotaisDoPeriodo(30m, 15m), Filtrar(new FiltroPainel()));
+        Assert.Equal(new TotaisDoPeriodo(10m, 9m), Filtrar(new FiltroPainel(Responsavel: Pessoa.Ari)));
+        Assert.Equal(new TotaisDoPeriodo(20m, 2m), Filtrar(new FiltroPainel(Responsavel: Pessoa.Asafe)));
+        Assert.Equal(new TotaisDoPeriodo(30m, 14m), Filtrar(new FiltroPainel(CategoriaId: 2)));
+        Assert.Equal(new TotaisDoPeriodo(30m, 4m), Filtrar(new FiltroPainel(FormaPagamento: FormaPagamento.ADefinir)));
+        Assert.Equal(new TotaisDoPeriodo(30m, 2m), Filtrar(new FiltroPainel(CartaoId: 7)));
+        Assert.Equal(new TotaisDoPeriodo(10m, 8m), Filtrar(new FiltroPainel(Pessoa.Ari, CategoriaId: 2)));
+    }
+
     [Fact]
     public void B08_SemLancamentos_TotaisZerados() =>
         Assert.Equal(new TotaisDoPeriodo(0m, 0m), TotaisDoPeriodoCalculator.Calcular(De, Ate, [], []));
