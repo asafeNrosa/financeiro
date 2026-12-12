@@ -42,6 +42,11 @@ internal static partial class TextosDaPlanilha
 
     public static readonly IReadOnlyDictionary<string, FormaDaPlanilha> Formas = CriarFormas();
 
+    /// <summary>D-53: o texto que a planilha usa para a forma; cofrinho não entra aqui.</summary>
+    public static string NomeDaForma(FormaPagamento forma, Pessoa? pessoa) =>
+        Formas.FirstOrDefault(f => f.Value.Forma == forma && (f.Value.Pessoa is null || f.Value.Pessoa == pessoa)).Key
+        ?? forma.ToString();
+
     /// <summary>D-50: nome do cartão genérico da pessoa, igual ao da forma na planilha.</summary>
     public static string NomeDoCartao(Pessoa pessoa) => $"Crédito {pessoa}";
 

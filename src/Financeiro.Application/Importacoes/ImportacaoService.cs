@@ -13,8 +13,9 @@ using Financeiro.Domain.Services;
 namespace Financeiro.Application.Importacoes;
 
 /// <summary>
-/// RF-21, B-09 e D-49 a D-52: importa a planilha (saldos iniciais, cofrinhos, entradas, saídas e aportes) numa única
-/// transação e devolve o relatório. Linha problemática é ignorada com o motivo, e as outras entram. O
+/// RF-21, B-09, B-10 e D-49 a D-53: importa a planilha (saldos iniciais, cofrinhos, entradas, saídas e aportes) numa
+/// única transação e devolve o relatório. Linha problemática é ignorada com o motivo, e as outras entram. O que uma
+/// importação anterior já gravou não é gravado de novo nem alterado. O
 /// <see cref="SaldoGuard"/> não é chamado: é histórico, e saldo negativo aparece como alerta (RF-19).
 /// </summary>
 public sealed class ImportacaoService(
@@ -41,8 +42,14 @@ public sealed class ImportacaoService(
 
     public const string ArquivoObrigatorioMessage = "Envie a planilha .xlsx no campo arquivo.";
     public const string ArquivoGrandeMessage = "O arquivo deve ter no máximo 5 MB.";
-    public const string JaImportadaMessage =
-        "Há lançamentos desta planilha já importados, ou outra importação em andamento. Nada foi gravado.";
+    public const string ImportacaoSimultaneaMessage =
+        "Outra importação gravou ao mesmo tempo. Nada desta foi gravado. Tente novamente.";
+    public const string ChaveAntigaMessage =
+        "Há lançamentos deste ano importados por uma versão anterior, que não permite reconhecê-los. Nada foi gravado. " +
+        "Exclua esses lançamentos antes de importar de novo.";
+    public const string ExcluidoVoltaAviso =
+        "Lançamento excluído pelo app volta a ser criado quando a planilha é importada de novo: ele aparece como " +
+        "importado, e não há como distingui-lo de uma linha nova. Confira as linhas importadas.";
     public const string SemTransferenciasAviso =
         "A planilha não traz transferências entre as contas: nenhuma foi importada.";
     public const string DataAviso =
@@ -70,24 +77,28 @@ public sealed class ImportacaoService(
         }
 
         IReadOnlyList<RelatorioDaAba> abas = [];
+        var avisos = new List<string> { DataAviso, SemTransferenciasAviso };
         try
         {
             await unitOfWork.ExecuteInTransactionAsync(
-                async token => abas = await ImportarAbasAsync(ano, planilha, token), cancellationToken);
+                async token => abas = await ImportarAbasAsync(ano, planilha, avisos, token), cancellationToken);
         }
         catch (Exception exception) when (exception is UniqueConstraintException or ConcurrentWriteException)
         {
-            // B-10: o índice único de OrigemImportacao não deixa duplicar; ignorar só as repetidas é a T-38.
-            throw new BusinessRuleException(JaImportadaMessage);
+            // B-10 e D-53: as duas leram o banco antes de qualquer uma gravar; o índice único só deixa uma terminar.
+            throw new BusinessRuleException(ImportacaoSimultaneaMessage);
         }
 
         var relatorio = abas.Select(a => a.ParaResponse()).ToList();
         return new ImportacaoResponse(
             ano,
+            relatorio.Sum(a => a.Lidas),
             relatorio.Sum(a => a.Importadas.Count),
+            relatorio.Sum(a => a.JaImportadas.Count),
+            relatorio.Sum(a => a.Divergentes.Count),
             relatorio.Sum(a => a.Ignoradas.Count),
             relatorio,
-            [DataAviso, SemTransferenciasAviso]);
+            avisos);
     }
 
     private static void Validar(ImportacaoRequest request)
@@ -119,22 +130,46 @@ public sealed class ImportacaoService(
 
     /// <summary>A ordem importa: as entradas, as saídas e os aportes usam os cofrinhos da planilha.</summary>
     private async Task<IReadOnlyList<RelatorioDaAba>> ImportarAbasAsync(
-        int ano, PlanilhaLida planilha, CancellationToken cancellationToken)
+        int ano, PlanilhaLida planilha, List<string> avisos, CancellationToken cancellationToken)
     {
         var dashboard = new RelatorioDaAba("DASHBOARD");
         var abaCofrinhos = new RelatorioDaAba("COFRINHOS");
         var abaEntradas = new RelatorioDaAba("ENTRADAS");
         var abaSaidas = new RelatorioDaAba("SAÍDAS");
-        var chaves = new ChavesDeOrigem(ano);
+
+        // D-53: o que as importações anteriores deste ano gravaram, lido antes de gravar qualquer coisa.
+        var entradasGravadas = DoAno(ano, await entradas.ListAsync(null, null, null, cancellationToken), e => e.OrigemImportacao);
+        var saidasGravadas = DoAno(ano, await saidas.ListAsync(cancellationToken: cancellationToken), s => s.OrigemImportacao);
+        var depositosGravados = DoAno(ano, await depositos.ListAsync(cancellationToken), d => d.OrigemImportacao);
 
         var ehAnoInicial = await ImportarSaldosDasContasAsync(ano, planilha, dashboard, cancellationToken);
         var cofrinhosPorNome = await ImportarCofrinhosAsync(planilha.Cofrinhos, ehAnoInicial, abaCofrinhos, cancellationToken);
-        await ImportarEntradasAsync(ano, planilha.Entradas, cofrinhosPorNome, chaves, abaEntradas, cancellationToken);
-        await ImportarSaidasAsync(ano, planilha.Saidas, cofrinhosPorNome, chaves, abaSaidas, cancellationToken);
-        await ImportarMovimentosDeCofrinhoAsync(
-            ano, planilha.MovimentosDeCofrinho, cofrinhosPorNome, chaves, abaSaidas, cancellationToken);
+        var criouLancamento = await ImportarEntradasAsync(
+            ano, planilha.Entradas, cofrinhosPorNome, entradasGravadas, depositosGravados, abaEntradas, cancellationToken);
+        criouLancamento |= await ImportarSaidasAsync(
+            ano, planilha.Saidas, cofrinhosPorNome, saidasGravadas, abaSaidas, cancellationToken);
+        criouLancamento |= await ImportarMovimentosDeCofrinhoAsync(
+            ano, planilha.MovimentosDeCofrinho, cofrinhosPorNome, depositosGravados, abaSaidas, cancellationToken);
+
+        if (criouLancamento && entradasGravadas.Count + saidasGravadas.Count + depositosGravados.Count > 0)
+        {
+            avisos.Add(ExcluidoVoltaAviso);
+        }
 
         return [dashboard, abaCofrinhos, abaEntradas, abaSaidas];
+    }
+
+    /// <summary>Os lançamentos importados da planilha do <paramref name="ano"/>, pela chave; a data pode ter sido editada.</summary>
+    private static Dictionary<string, T> DoAno<T>(int ano, IReadOnlyList<T> lancamentos, Func<T, string?> origem)
+    {
+        var doAno = lancamentos
+            .Where(l => origem(l)?.StartsWith(ChavesDeOrigem.Prefixo(ano), StringComparison.Ordinal) == true)
+            .ToDictionary(l => origem(l)!, StringComparer.Ordinal);
+
+        // D-53: a chave da T-37 incluía o valor; ignorá-la duplicaria o que ela identifica.
+        return doAno.Keys.All(chave => ChavesDeOrigem.TentarSeparar(chave, out _, out _))
+            ? doAno
+            : throw new BusinessRuleException(ChaveAntigaMessage);
     }
 
     /// <summary>
@@ -170,8 +205,14 @@ public sealed class ImportacaoService(
                 // A entidade confere o valor (D-26, D-29).
                 var valor = ValorDe(celula);
                 _ = Configuracao.Criar(ano, valor, 0m);
+                var gravado = pessoa == Pessoa.Ari ? atual?.SaldoInicialContaAri : atual?.SaldoInicialContaAsafe;
+                if (valor == gravado)
+                {
+                    return Task.FromResult(ResultadoDaCelula.JaImportada);
+                }
+
                 lidos[pessoa] = valor;
-                return Task.CompletedTask;
+                return Task.FromResult(ResultadoDaCelula.Importada);
             });
         }
 
@@ -233,9 +274,10 @@ public sealed class ImportacaoService(
 
                 if (porNome.TryGetValue(daPlanilha.Nome, out var existente))
                 {
-                    porNome[daPlanilha.Nome] =
+                    var (completado, mudou) =
                         await CompletarCofrinhoAsync(existente.Id, daPlanilha, ehAnoInicial, relatorio, cancellationToken);
-                    return;
+                    porNome[daPlanilha.Nome] = completado;
+                    return mudou ? ResultadoDaCelula.Importada : ResultadoDaCelula.JaImportada;
                 }
 
                 // A comparação final é a do banco: uma colisão no índice derrubaria a transação inteira.
@@ -247,17 +289,22 @@ public sealed class ImportacaoService(
                 await cofrinhos.AddAsync(daPlanilha, cancellationToken);
                 porNome.Add(daPlanilha.Nome, daPlanilha);
                 relatorio.Avisar($"Cofrinho criado: \"{daPlanilha.Nome}\" ({daPlanilha.Titular}).");
+                return ResultadoDaCelula.Importada;
             });
         }
 
         return porNome;
     }
 
-    /// <summary>D-51: aplica o saldo inicial e preenche objetivo e meta vazios; nome e titular não mudam.</summary>
-    private async Task<Cofrinho> CompletarCofrinhoAsync(
+    /// <summary>
+    /// D-51: aplica o saldo inicial e preenche objetivo e meta vazios; nome e titular não mudam. Diz também se algo mudou
+    /// (D-53).
+    /// </summary>
+    private async Task<(Cofrinho Cofrinho, bool Mudou)> CompletarCofrinhoAsync(
         int id, Cofrinho daPlanilha, bool ehAnoInicial, RelatorioDaAba relatorio, CancellationToken cancellationToken)
     {
         var cofrinho = (await cofrinhos.GetByIdAsync(id, cancellationToken))!;
+        var antes = (cofrinho.SaldoInicial, cofrinho.Objetivo, cofrinho.Meta);
 
         if (daPlanilha.SaldoInicial > 0m)
         {
@@ -284,23 +331,46 @@ public sealed class ImportacaoService(
             cofrinho.Titular,
             cofrinho.Objetivo ?? daPlanilha.Objetivo,
             cofrinho.Meta == 0m ? daPlanilha.Meta : cofrinho.Meta);
-        await cofrinhos.UpdateAsync(cofrinho, cancellationToken);
-        return cofrinho;
+        var mudou = antes != (cofrinho.SaldoInicial, cofrinho.Objetivo, cofrinho.Meta);
+        if (mudou)
+        {
+            await cofrinhos.UpdateAsync(cofrinho, cancellationToken);
+        }
+
+        return (cofrinho, mudou);
     }
 
-    /// <summary>RF-09, RN-14 e D-51: entradas. Se a conta é um cofrinho, grava também o depósito nele.</summary>
-    private async Task ImportarEntradasAsync(
+    /// <summary>
+    /// RF-09, RN-14 e D-51: entradas. Se a conta é um cofrinho, grava também o depósito nele. Devolve se criou algum
+    /// lançamento.
+    /// </summary>
+    private async Task<bool> ImportarEntradasAsync(
         int ano,
         IReadOnlyList<LinhaMensal> linhas,
         Dictionary<string, Cofrinho> cofrinhosPorNome,
-        ChavesDeOrigem chaves,
+        Dictionary<string, Entrada> entradasGravadas,
+        Dictionary<string, DepositoCofrinho> depositosGravados,
         RelatorioDaAba relatorio,
         CancellationToken cancellationToken)
     {
-        await ImportarMesesAsync(linhas, relatorio, async (linha, mes) =>
+        // A chave diz a aba: os depósitos dos aportes não casam com nenhuma linha daqui.
+        var gravadas = new LancamentosGravados<EntradaGravada>(
+            ano, "entradas", linhas,
+            entradasGravadas.Keys.Union(depositosGravados.Keys, StringComparer.Ordinal).Select(chave => (
+                chave,
+                new EntradaGravada(chave, entradasGravadas.GetValueOrDefault(chave), depositosGravados.GetValueOrDefault(chave)))),
+            (linha, mes, gravada) => MesmaConta(linha, mes, gravada, cofrinhosPorNome),
+            MesmoValor);
+
+        return await ImportarMesesAsync(linhas, relatorio, async (linha, mes) =>
         {
             var descricao = linha.Descricao ?? throw new LinhaIgnoradaException(DescricaoVaziaMotivo);
             var valor = ValorDe(mes.Valor);
+            if (gravadas.Buscar(linha, mes) is { } gravada)
+            {
+                return await ConferirEntradaAsync(linha, mes, gravada);
+            }
+
             var pessoaDoBloco = PessoaDoBloco(linha.Grupo);
             var (forma, cofrinho) = mes.Forma is null ? (null, null) : ResolverForma(mes.Forma, cofrinhosPorNome);
             var data = DataDe(ano, mes.Mes);
@@ -333,9 +403,9 @@ public sealed class ImportacaoService(
             Entrada CriarEntrada(string? chave) => Entrada.Criar(
                 data, TextosDaPlanilha.TipoDaEntrada(descricao, forma?.Forma), valor, pessoa, descricao, chave);
 
-            // Confere os dados antes de gerar a chave, que conta as repetições só do que entra.
+            // Confere os dados antes de gerar a chave, que só numera o que entra.
             _ = CriarEntrada(null);
-            var chave = chaves.Gerar("entradas", mes.Mes, linha.Grupo, descricao, valor, mes.Forma);
+            var chave = gravadas.NovaChave(linha, mes);
             await entradas.AddAsync(CriarEntrada(chave), cancellationToken);
             if (cofrinho is not null)
             {
@@ -344,15 +414,100 @@ public sealed class ImportacaoService(
                     $"{mes.Valor.Endereco}: entrada recebida no cofrinho \"{cofrinho.Nome}\", gravada como entrada na conta " +
                     $"de {pessoa} e depósito no cofrinho.");
             }
+
+            return ResultadoDaCelula.Importada;
         });
+
+        async Task<ResultadoDaCelula> ConferirEntradaAsync(LinhaMensal linha, CelulaDoMes mes, EntradaGravada gravada)
+        {
+            // B-03 e D-29: valor que não seria aceito numa linha nova é ignorado com motivo, e não divergente.
+            _ = Entrada.Criar(DataDe(ano, mes.Mes), TipoEntrada.Outros, mes.Valor.Numero, Pessoa.Ari, linha.Descricao);
+            if (!MesmoValor(mes.Valor, gravada) || !MesmaConta(linha, mes, gravada, cofrinhosPorNome))
+            {
+                return Divergente(mes, gravada, cofrinhosPorNome);
+            }
+
+            if (gravada.Entrada is not null)
+            {
+                return ResultadoDaCelula.JaImportada;
+            }
+
+            // D-53: só a entrada foi excluída pelo app; ela volta, e o depósito que ficou não é repetido.
+            await entradas.AddAsync(
+                Entrada.Criar(
+                    DataDe(ano, mes.Mes), TextosDaPlanilha.TipoDaEntrada(linha.Descricao!, null), mes.Valor.Numero,
+                    gravada.Deposito!.ContaOrigem, linha.Descricao, gravada.Chave),
+                cancellationToken);
+            relatorio.Avisar(
+                $"{mes.Valor.Endereco}: a entrada tinha sido excluída pelo app e foi criada de novo; o depósito no cofrinho já existia.");
+            return ResultadoDaCelula.Importada;
+        }
     }
 
-    /// <summary>RF-06 e D-50 a D-52: saídas individuais, sem série. Forma vazia é "A definir" (B-12).</summary>
-    private async Task ImportarSaidasAsync(
+    private static bool MesmoValor(CelulaDeValor celula, EntradaGravada gravada) =>
+        celula.Tipo == TipoDeCelula.Numero
+        && (gravada.Entrada is null || gravada.Entrada.Valor == celula.Numero)
+        && (gravada.Deposito is null || gravada.Deposito.Valor == celula.Numero);
+
+    /// <summary>
+    /// D-53: a entrada está na conta que a planilha indica? A entrada não guarda a forma, só a pessoa e, em VR e VT, o tipo;
+    /// trocar PIX por Débito da mesma pessoa não muda a conta.
+    /// </summary>
+    private static bool MesmaConta(
+        LinhaMensal linha, CelulaDoMes mes, EntradaGravada gravada, Dictionary<string, Cofrinho> cofrinhosPorNome)
+    {
+        var pessoa = gravada.Entrada?.Pessoa ?? gravada.Deposito!.ContaOrigem;
+        Pessoa? doBloco = linha.Grupo is not null && TextosDaPlanilha.Pessoas.TryGetValue(linha.Grupo, out var lida) ? lida : null;
+        if (doBloco is not null && doBloco != pessoa)
+        {
+            return false;
+        }
+
+        var (forma, cofrinho) = LerForma(mes.Forma, cofrinhosPorNome);
+        if (cofrinho is not null)
+        {
+            return gravada.Deposito is { } deposito && deposito.CofrinhoId == cofrinho.Id && deposito.ContaOrigem == pessoa;
+        }
+
+        if (gravada.Deposito is not null || (mes.Forma is not null && forma is null) || (doBloco ?? forma?.Pessoa) is null)
+        {
+            return false;
+        }
+
+        return (forma?.Pessoa is null || forma.Pessoa == pessoa)
+            && (Beneficio(gravada.Entrada!.Tipo) == Beneficio(TextosDaPlanilha.TipoDaEntrada(linha.Descricao ?? string.Empty, forma?.Forma)));
+
+        static TipoEntrada? Beneficio(TipoEntrada tipo) => tipo is TipoEntrada.Vr or TipoEntrada.Vt ? tipo : null;
+    }
+
+    private static ResultadoDaCelula Divergente(
+        CelulaDoMes mes, EntradaGravada gravada, Dictionary<string, Cofrinho> cofrinhosPorNome)
+    {
+        // Se um dos dois foi editado pelo app, mostra o que difere da planilha.
+        var valor = gravada.Entrada is { } entrada && (gravada.Deposito is null || entrada.Valor != mes.Valor.Numero)
+            ? entrada.Valor
+            : gravada.Deposito!.Valor;
+        var conta = gravada switch
+        {
+            { Entrada: null } => $"{NomeDoCofrinho(gravada.Deposito!.CofrinhoId, cofrinhosPorNome)} (só o depósito)",
+            { Deposito: not null } => NomeDoCofrinho(gravada.Deposito.CofrinhoId, cofrinhosPorNome),
+            { Entrada.Tipo: TipoEntrada.Vr } => TextosDaPlanilha.NomeDaForma(FormaPagamento.Vr, gravada.Entrada.Pessoa),
+            { Entrada.Tipo: TipoEntrada.Vt } => TextosDaPlanilha.NomeDaForma(FormaPagamento.Vt, gravada.Entrada.Pessoa),
+            _ when LerForma(mes.Forma, cofrinhosPorNome).Cofrinho is not null =>
+                $"Conta de {gravada.Entrada.Pessoa}, sem depósito em cofrinho",
+            _ => $"Conta de {gravada.Entrada.Pessoa}",
+        };
+        return ResultadoDaCelula.Divergente(valor, conta, mes.Forma);
+    }
+
+    /// <summary>
+    /// RF-06 e D-50 a D-52: saídas individuais, sem série. Forma vazia é "A definir" (B-12). Devolve se criou alguma.
+    /// </summary>
+    private async Task<bool> ImportarSaidasAsync(
         int ano,
         IReadOnlyList<LinhaMensal> linhas,
         Dictionary<string, Cofrinho> cofrinhosPorNome,
-        ChavesDeOrigem chaves,
+        Dictionary<string, Saida> saidasGravadas,
         RelatorioDaAba relatorio,
         CancellationToken cancellationToken)
     {
@@ -366,8 +521,12 @@ public sealed class ImportacaoService(
         var paraExtras = new Dictionary<string, int>(TextosDaPlanilha.Comparador);
         var linhasComAlias = new HashSet<int>();
         var novas = new List<Saida>();
+        var gravadas = new LancamentosGravados<Saida>(
+            ano, "saidas", linhas, saidasGravadas.Select(s => (s.Key, s.Value)),
+            (_, mes, gravada) => MesmaForma(mes.Forma, gravada, cofrinhosPorNome),
+            (celula, gravada) => celula.Tipo == TipoDeCelula.Numero && celula.Numero == gravada.Valor);
 
-        await ImportarMesesAsync(linhas, relatorio, async (linha, mes) =>
+        var criouAlguma = await ImportarMesesAsync(linhas, relatorio, async (linha, mes) =>
         {
             var descricao = linha.Descricao ?? throw new LinhaIgnoradaException(DescricaoVaziaMotivo);
             if (descricao.Length > SaidaService.DescricaoMaxLength)
@@ -382,6 +541,19 @@ public sealed class ImportacaoService(
             // Confere o valor antes de criar o cartão, para uma linha inválida não deixar cadastro sem uso.
             _ = Saida.Criar(data, 0, descricao, valor, FormaPagamento.ADefinir);
 
+            // D-53: antes de olhar os cadastros, que podem ter sido desativados depois da importação.
+            if (gravadas.Buscar(linha, mes) is { } gravada)
+            {
+                return gravada.Valor == valor && MesmaForma(mes.Forma, gravada, cofrinhosPorNome)
+                    ? ResultadoDaCelula.JaImportada
+                    : ResultadoDaCelula.Divergente(
+                        gravada.Valor,
+                        gravada.CofrinhoId is { } cofrinhoId
+                            ? NomeDoCofrinho(cofrinhoId, cofrinhosPorNome)
+                            : TextosDaPlanilha.NomeDaForma(gravada.FormaPagamento, gravada.Pessoa),
+                        mes.Forma);
+            }
+
             var (forma, cofrinho) = mes.Forma is null
                 ? (new FormaDaPlanilha(FormaPagamento.ADefinir, null), null)
                 : ResolverForma(mes.Forma, cofrinhosPorNome);
@@ -394,7 +566,7 @@ public sealed class ImportacaoService(
             var cartao = forma?.Forma == FormaPagamento.Credito
                 ? await ObterCartaoAsync(forma.Pessoa!.Value, cartoesPorPessoa, relatorio, cancellationToken)
                 : null;
-            var chave = chaves.Gerar("saidas", mes.Mes, linha.Grupo, descricao, valor, mes.Forma);
+            var chave = gravadas.NovaChave(linha, mes);
 
             novas.Add(CriarSaida(data, categoria.Id, descricao, valor, forma, cartao, cofrinho, chave));
             if (TextosDaPlanilha.BlocosDeCartao.Contains(linha.Grupo!))
@@ -407,6 +579,8 @@ public sealed class ImportacaoService(
                 relatorio.Avisar(
                     $"Linha {linha.Linha}: categoria \"{linha.Grupo}\" importada como \"{categoria.Nome}\".");
             }
+
+            return ResultadoDaCelula.Importada;
         });
 
         await saidas.AddRangeAsync(novas, cancellationToken);
@@ -415,6 +589,26 @@ public sealed class ImportacaoService(
             relatorio.Avisar(
                 $"{quantidade} lançamento(s) do bloco {bloco} foram para a categoria {TextosDaPlanilha.CategoriaExtras}.");
         }
+
+        return criouAlguma;
+    }
+
+    /// <summary>
+    /// D-53: a saída tem a forma que a planilha indica? O cartão não é comparado: a planilha só diz de quem é o crédito.
+    /// </summary>
+    private static bool MesmaForma(string? texto, Saida gravada, Dictionary<string, Cofrinho> cofrinhosPorNome)
+    {
+        if (texto is null)
+        {
+            return gravada.FormaPagamento == FormaPagamento.ADefinir;
+        }
+
+        var (forma, cofrinho) = LerForma(texto, cofrinhosPorNome);
+        return cofrinho is not null
+            ? gravada.CofrinhoId == cofrinho.Id
+            : forma is not null
+                && gravada.FormaPagamento == forma.Forma
+                && (forma.Pessoa is null || gravada.Pessoa == forma.Pessoa);
     }
 
     private static Saida CriarSaida(
@@ -448,16 +642,22 @@ public sealed class ImportacaoService(
         return Saida.Criar(data, categoriaId, descricao, valor, forma!.Forma, forma.Pessoa, origemImportacao: chave);
     }
 
-    /// <summary>RF-10 e D-50: aporte vira depósito, da conta do titular do cofrinho; resgate não é suportado.</summary>
-    private async Task ImportarMovimentosDeCofrinhoAsync(
+    /// <summary>RF-10 e D-50: aporte vira depósito, da conta do titular do cofrinho; resgate não é suportado. Devolve se criou algum.</summary>
+    private async Task<bool> ImportarMovimentosDeCofrinhoAsync(
         int ano,
         IReadOnlyList<LinhaMensal> linhas,
         Dictionary<string, Cofrinho> cofrinhosPorNome,
-        ChavesDeOrigem chaves,
+        Dictionary<string, DepositoCofrinho> depositosGravados,
         RelatorioDaAba relatorio,
         CancellationToken cancellationToken)
     {
-        await ImportarMesesAsync(linhas, relatorio, async (linha, mes) =>
+        // Todo aporte do mês tem a mesma descrição: o que separa um do outro é o cofrinho.
+        var gravados = new LancamentosGravados<DepositoCofrinho>(
+            ano, "saidas", linhas, depositosGravados.Select(d => (d.Key, d.Value)),
+            (_, mes, gravado) => LerForma(mes.Forma, cofrinhosPorNome).Cofrinho?.Id == gravado.CofrinhoId,
+            (celula, gravado) => celula.Tipo == TipoDeCelula.Numero && celula.Numero == gravado.Valor);
+
+        return await ImportarMesesAsync(linhas, relatorio, async (linha, mes) =>
         {
             if (!TextosDaPlanilha.Comparador.Equals(linha.Grupo, TextosDaPlanilha.MovimentoDeCofrinho))
             {
@@ -475,6 +675,15 @@ public sealed class ImportacaoService(
             }
 
             var valor = ValorDe(mes.Valor);
+            if (gravados.Buscar(linha, mes) is { } gravado)
+            {
+                _ = DepositoCofrinho.Criar(gravado.Data, valor, gravado.CofrinhoId, gravado.ContaOrigem);
+                return gravado.Valor == valor && LerForma(mes.Forma, cofrinhosPorNome).Cofrinho?.Id == gravado.CofrinhoId
+                    ? ResultadoDaCelula.JaImportada
+                    : ResultadoDaCelula.Divergente(
+                        gravado.Valor, NomeDoCofrinho(gravado.CofrinhoId, cofrinhosPorNome), mes.Forma);
+            }
+
             var nome = mes.Forma ?? throw new LinhaIgnoradaException("Cofrinho não informado.");
             var cofrinho = ObterCofrinhoAtivo(nome, cofrinhosPorNome) ?? throw CofrinhoInexistente(nome);
             if (cofrinho.Titular == TitularCofrinho.Compartilhado)
@@ -486,33 +695,47 @@ public sealed class ImportacaoService(
                 DepositoCofrinho.CriarNoCofrinho(DataDe(ano, mes.Mes), valor, cofrinho, null, chave);
 
             _ = Criar(null);
-            var chave = chaves.Gerar("saidas", mes.Mes, linha.Grupo, linha.Descricao, valor, mes.Forma);
-            await depositos.AddAsync(Criar(chave), cancellationToken);
+            await depositos.AddAsync(Criar(gravados.NovaChave(linha, mes)), cancellationToken);
+            return ResultadoDaCelula.Importada;
         });
     }
 
     /// <summary>Passa por todas as células de valor das linhas; as vazias ou com zero não entram no relatório (D-50).</summary>
-    private static async Task ImportarMesesAsync(
-        IReadOnlyList<LinhaMensal> linhas, RelatorioDaAba relatorio, Func<LinhaMensal, CelulaDoMes, Task> importar)
+    /// <returns>Se alguma célula criou um lançamento.</returns>
+    private static async Task<bool> ImportarMesesAsync(
+        IReadOnlyList<LinhaMensal> linhas,
+        RelatorioDaAba relatorio,
+        Func<LinhaMensal, CelulaDoMes, Task<ResultadoDaCelula>> importar)
     {
+        var criou = false;
         foreach (var linha in linhas)
         {
             foreach (var mes in linha.Meses.Where(m => !m.Valor.SemValor))
             {
-                await ImportarCelulaAsync(
+                criou |= await ImportarCelulaAsync(
                     relatorio, linha.Linha, mes.Valor, mes.Mes, linha.Descricao, () => importar(linha, mes));
             }
         }
+
+        return criou;
     }
 
     /// <summary>B-09: o que não pode ser importado vira uma linha ignorada, com o motivo, e a importação segue.</summary>
-    private static async Task ImportarCelulaAsync(
-        RelatorioDaAba relatorio, int linha, CelulaDeValor celula, int? mes, string? descricao, Func<Task> importar)
+    /// <returns>Se a célula gravou algo.</returns>
+    private static async Task<bool> ImportarCelulaAsync(
+        RelatorioDaAba relatorio,
+        int linha,
+        CelulaDeValor celula,
+        int? mes,
+        string? descricao,
+        Func<Task<ResultadoDaCelula>> importar)
     {
+        relatorio.Lida();
         try
         {
-            await importar();
-            relatorio.Importada(linha, celula, mes, descricao);
+            var resultado = await importar();
+            relatorio.Registrar(linha, celula, mes, descricao, resultado);
+            return resultado.Gravou;
         }
         catch (LinhaIgnoradaException exception)
         {
@@ -529,6 +752,8 @@ public sealed class ImportacaoService(
             };
             relatorio.Ignorada(linha, celula, mes, descricao, prefixo + exception.Message);
         }
+
+        return false;
     }
 
     /// <summary>O número da célula. O sinal e as casas decimais são conferidos pelas entidades (B-03, D-29).</summary>
@@ -559,20 +784,31 @@ public sealed class ImportacaoService(
     private static (FormaDaPlanilha? Forma, Cofrinho? Cofrinho) ResolverForma(
         string texto, Dictionary<string, Cofrinho> cofrinhosPorNome)
     {
-        if (TextosDaPlanilha.Formas.TryGetValue(texto, out var forma))
+        var lida = LerForma(texto, cofrinhosPorNome);
+        if (lida.Cofrinho is { Ativo: false })
         {
-            return (forma, null);
+            throw new LinhaIgnoradaException(SaidaService.CofrinhoDesativadoMessage);
         }
 
-        if (ObterCofrinhoAtivo(texto, cofrinhosPorNome) is { } cofrinho)
+        if (lida is not (null, null))
         {
-            return (null, cofrinho);
+            return lida;
         }
 
         throw texto.Contains("cofrinho", StringComparison.OrdinalIgnoreCase)
             ? CofrinhoInexistente(texto)
             : new LinhaIgnoradaException($"Forma desconhecida: \"{texto}\".");
     }
+
+    /// <summary>O mesmo que <see cref="ResolverForma"/>, mas sem recusar: os dois vêm nulos se o texto não é conhecido.</summary>
+    private static (FormaDaPlanilha? Forma, Cofrinho? Cofrinho) LerForma(
+        string? texto, Dictionary<string, Cofrinho> cofrinhosPorNome) =>
+        texto is null ? (null, null)
+        : TextosDaPlanilha.Formas.TryGetValue(texto, out var forma) ? (forma, null)
+        : (null, cofrinhosPorNome.GetValueOrDefault(texto));
+
+    private static string NomeDoCofrinho(int id, Dictionary<string, Cofrinho> cofrinhosPorNome) =>
+        cofrinhosPorNome.Values.FirstOrDefault(c => c.Id == id)?.Nome ?? $"Cofrinho {id}";
 
     private static Cofrinho? ObterCofrinhoAtivo(string nome, Dictionary<string, Cofrinho> cofrinhosPorNome)
     {

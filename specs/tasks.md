@@ -95,7 +95,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
 | T-37 | Importar `.xlsx` (saldos iniciais, cofrinhos, entradas e saídas) com ClosedXML e relatório | RF-21, D-17, B-09 | T-24, T-22, T-20 | Teste com planilha fictícia: relatório lista importadas e ignoradas, com o motivo | ✔ |
-| T-38 | Importação sem duplicar, com chave de origem | B-10, CA-13 | T-37 | Teste CA-13 passa | ☐ |
+| T-38 | Importação sem duplicar, com chave de origem | B-10, CA-13 | T-37 | Teste CA-13 passa | ✔ |
 | T-39 | Gabarito: importar a planilha de exemplo e comparar saldos e Comprometido | C-17, CA-12 | T-38, T-30 | Teste CA-12 passa, ao centavo | ☐ |
 
 ## Fase 8 — Front-end (Angular)
@@ -117,7 +117,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
 | T-49 | Conferir que todos os critérios CA-01 a CA-29 têm teste com o identificador no nome | C-16 | T-39 | Script ou checklist lista os 29 critérios, cada um com ao menos um teste passando | ☐ |
-| T-50 | README com como rodar (criar os bancos no MariaDB, API, Angular), aviso de que não há login e do uso só em rede privada, e as seções "O que foi implementado" e "Neste processo eu aprendi" | C-29, C-18 | T-49 | Outra pessoa consegue subir o sistema só pelo README; build sem warnings e todos os testes passando | ☐ |
+| T-50 | README com como rodar (criar os bancos no MariaDB, API, Angular), aviso de que não há login e do uso só em rede privada, e as seções "O que foi implementado" e "Neste processo eu aprendi". **Notas a incluir**: lançamento importado e depois excluído pelo app volta a ser criado se a planilha for importada de novo (D-53) | C-29, C-18 | T-49 | Outra pessoa consegue subir o sistema só pelo README; build sem warnings e todos os testes passando | ☐ |
 
 ## Mapa de cobertura dos critérios de aceite
 

@@ -571,23 +571,25 @@ public sealed class ImportacaoEndpointTests(TestDatabaseFixture database) : IAsy
         Assert.Empty(primeira.Except(segunda));
     }
 
-    /// <summary>Até a T-38, importar de novo é recusado por inteiro: nada duplica (índice único, D-49).</summary>
+    /// <summary>T-38 e D-53: importar de novo grava só o que é novo; o saldo inicial trocado segue o D-51.</summary>
     [Fact]
-    public async Task RF21_ImportarDeNovo_Devolve422_EDesfazATransacaoInteira()
+    public async Task RF21_ImportarDeNovo_GravaSoOQueEhNovo_EAvisaATrocaDeSaldo()
     {
         _planilha.SaldosDasContas(1000, 1000).Saida(4, "CASA", "Aluguel", (1, 10, "PIX Ari"));
         await Importar();
+        var aluguel = Assert.Single(await Saidas());
         _planilha.SaldosDasContas(5000, 5000).Cofrinho(5, Abastecer, "Asafe", 1).Entrada(4, "ARI", "Salário", (1, 5, null));
 
-        var resposta = await Enviar(_planilha.Salvar());
+        var relatorio = await Importar();
 
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, resposta.StatusCode);
+        Assert.Equal((5, 4, 1), (relatorio.TotalLidas, relatorio.TotalImportadas, relatorio.TotalJaImportadas));
+        Assert.Equal(aluguel, Assert.Single(await Saidas()));
+        Assert.Equal(5m, Assert.Single(await Ler(c => c.Entradas)).Valor);
+        Assert.Equal(1m, (await Cofrinho(Abastecer)).SaldoInicial);
         Assert.Equal(
-            ImportacaoService.JaImportadaMessage, (await resposta.Content.ReadFromJsonAsync<ProblemDetails>())!.Detail);
-        Assert.Single(await Saidas());
-        Assert.Empty(await Ler(c => c.Entradas));
-        Assert.DoesNotContain(await Cofrinhos(), c => c.Nome == Abastecer);
-        Assert.Equal(1000m, (await _client.GetFromJsonAsync<ConfiguracaoResponse>("/api/configuracao"))!.SaldoInicialContaAri);
+            new ConfiguracaoResponse(2027, 5000m, 5000m),
+            await _client.GetFromJsonAsync<ConfiguracaoResponse>("/api/configuracao"));
+        Assert.Equal(2, Aba(relatorio, "DASHBOARD").Avisos.Count(a => a.Contains("R$ 1.000,00 para R$ 5.000,00")));
     }
 
     [Theory]
