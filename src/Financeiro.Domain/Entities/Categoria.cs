@@ -7,6 +7,9 @@ public sealed class Categoria
 {
     public const int NomeMaxLength = 100;
 
+    /// <summary>RN-11 e D-42: Financiamento (3) e Renegociações (4), com os ids fixos da carga inicial (D-25).</summary>
+    public static IReadOnlyList<int> IdsDeDivida { get; } = [3, 4];
+
     private Categoria()
     {
     }

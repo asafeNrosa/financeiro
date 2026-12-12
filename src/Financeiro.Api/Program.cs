@@ -7,6 +7,7 @@ using Financeiro.Application.Configuracoes;
 using Financeiro.Application.Depositos;
 using Financeiro.Application.Entradas;
 using Financeiro.Application.Faturas;
+using Financeiro.Application.Paineis;
 using Financeiro.Application.Saidas;
 using Financeiro.Application.Transferencias;
 using Financeiro.Infrastructure;
@@ -27,6 +28,7 @@ builder.Services.AddScoped<SaidaService>();
 builder.Services.AddScoped<DepositoService>();
 builder.Services.AddScoped<TransferenciaService>();
 builder.Services.AddScoped<FaturaService>();
+builder.Services.AddScoped<PainelService>();
 
 var app = builder.Build();
 
@@ -44,5 +46,6 @@ api.MapSaidaEndpoints();
 api.MapDepositoEndpoints();
 api.MapTransferenciaEndpoints();
 api.MapFaturaEndpoints();
+api.MapPainelEndpoints();
 
 app.Run();
