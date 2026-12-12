@@ -24,4 +24,62 @@ public sealed class DepositoCofrinho
         CofrinhoId = cofrinhoId,
         ContaOrigem = contaOrigem,
     };
+
+    public const string ContaOrigemObrigatoriaMessage =
+        "Informe a conta de origem (Ari ou Asafe) do depósito no cofrinho compartilhado.";
+
+    /// <summary>
+    /// RF-10, RF-13, RN-20 e D-38: depósito no <paramref name="cofrinho"/> informado. No Compartilhado, a
+    /// <paramref name="contaOrigem"/> é obrigatória; no individual, a origem é a conta do titular (se vier outra, é recusada).
+    /// </summary>
+    /// <exception cref="DomainException">Valor inválido (D-29) ou conta de origem inválida.</exception>
+    public static DepositoCofrinho CriarNoCofrinho(DateOnly data, decimal valor, Cofrinho cofrinho, Pessoa? contaOrigem)
+    {
+        ArgumentNullException.ThrowIfNull(cofrinho);
+        var valorValidado = Guard.ValorPositivo(valor);
+
+        return Criar(data, valorValidado, cofrinho.Id, ResolverContaOrigem(cofrinho, contaOrigem));
+    }
+
+    /// <summary>
+    /// RF-12 e D-39: troca data, valor e conta de origem pelos de <paramref name="novosDados"/>, criado por
+    /// <see cref="CriarNoCofrinho"/> (que já validou os valores). Mantém o <c>Id</c>, o <c>CriadoEm</c> e o cofrinho:
+    /// o cofrinho não muda na edição (para trocar, exclui-se o depósito e cria-se outro).
+    /// </summary>
+    /// <exception cref="ArgumentException"><paramref name="novosDados"/> é de outro cofrinho.</exception>
+    public void Editar(DepositoCofrinho novosDados)
+    {
+        ArgumentNullException.ThrowIfNull(novosDados);
+        if (novosDados.CofrinhoId != CofrinhoId)
+        {
+            throw new ArgumentException("A edição não muda o cofrinho do depósito.", nameof(novosDados));
+        }
+
+        Data = novosDados.Data;
+        Valor = novosDados.Valor;
+        ContaOrigem = novosDados.ContaOrigem;
+    }
+
+    private static Pessoa ResolverContaOrigem(Cofrinho cofrinho, Pessoa? contaOrigem)
+    {
+        if (contaOrigem is not null && !Enum.IsDefined(contaOrigem.Value))
+        {
+            throw new DomainException("contaOrigem", "A conta de origem deve ser Ari ou Asafe.");
+        }
+
+        if (cofrinho.Titular == TitularCofrinho.Compartilhado)
+        {
+            return contaOrigem ?? throw new DomainException("contaOrigem", ContaOrigemObrigatoriaMessage);
+        }
+
+        var titular = cofrinho.Titular == TitularCofrinho.Ari ? Pessoa.Ari : Pessoa.Asafe;
+        if (contaOrigem is not null && contaOrigem != titular)
+        {
+            throw new DomainException(
+                "contaOrigem",
+                $"O cofrinho \"{cofrinho.Nome}\" é de {titular}: o depósito sai da conta de {titular}.");
+        }
+
+        return titular;
+    }
 }
