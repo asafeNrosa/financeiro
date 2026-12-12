@@ -108,6 +108,39 @@ public sealed class Saida
             origemImportacao: origemImportacao);
     }
 
+    public const string SoContaFixaPodeSerPagaMessage =
+        "Só conta fixa (saída recorrente ou parcelada) pode ser marcada como paga.";
+    public const string ContaNoCreditoPagaPelaFaturaMessage =
+        "Conta fixa no crédito não é marcada como paga: pague a fatura do cartão.";
+    public const string DefinaAFormaDePagamentoMessage =
+        "Defina a forma de pagamento da conta antes de marcá-la como paga.";
+
+    /// <summary>
+    /// RF-08, RN-17 e D-36: marca a conta fixa como paga em <paramref name="dataPagamento"/>. Muda só a situação e a
+    /// data de pagamento, nunca o saldo (D-12, PA-12). Recusa (422) saída avulsa, conta fixa no Crédito (paga pela
+    /// fatura, D-11) e forma "A definir" (B-12). Pagar de novo grava a data informada.
+    /// </summary>
+    public void MarcarComoPaga(DateOnly dataPagamento)
+    {
+        if (SerieId is null)
+        {
+            throw new RegraDeNegocioException(SoContaFixaPodeSerPagaMessage);
+        }
+
+        if (FormaPagamento == FormaPagamento.Credito)
+        {
+            throw new RegraDeNegocioException(ContaNoCreditoPagaPelaFaturaMessage);
+        }
+
+        if (FormaPagamento == FormaPagamento.ADefinir)
+        {
+            throw new RegraDeNegocioException(DefinaAFormaDePagamentoMessage);
+        }
+
+        Situacao = SituacaoConta.Paga;
+        DataPagamento = dataPagamento;
+    }
+
     /// <summary>
     /// RF-12 e D-35: edita a saída com os dados de <paramref name="novosDados"/>, uma saída montada por
     /// <see cref="Criar"/> ou <see cref="CriarPagaComCofrinho"/> (que já validaram os valores). Troca data, categoria,

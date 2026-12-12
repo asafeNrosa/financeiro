@@ -107,3 +107,6 @@ public sealed record SerieSaidaResponse(
         serie.Ativa,
         saidas);
 }
+
+/// <summary>Corpo do <c>POST /saidas/{id}/pagar</c> (RF-08, D-36): a data do pagamento, obrigatória.</summary>
+public sealed record PagarSaidaRequest(DateOnly? DataPagamento);

@@ -4,7 +4,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace Financeiro.Api.Endpoints;
 
-/// <summary>RF-06, RN-08 e RN-19: criar e listar saídas únicas (D-31); RF-07 e RF-08: criar séries (D-33); RF-12 e B-06: editar e excluir (D-35). Só chamam o serviço (C-07).</summary>
+/// <summary>RF-06, RN-08 e RN-19: criar e listar saídas únicas (D-31); RF-07 e RF-08: criar séries (D-33); RF-12 e B-06: editar e excluir (D-35); RF-08 e B-12: marcar conta fixa como paga (D-36). Só chamam o serviço (C-07).</summary>
 public static class SaidaEndpoints
 {
     public static RouteGroupBuilder MapSaidaEndpoints(this RouteGroupBuilder api)
@@ -39,6 +39,11 @@ public static class SaidaEndpoints
             await service.ExcluirAsync(id, escopo, cancellationToken);
             return TypedResults.NoContent();
         });
+
+        // D-36: marcar conta fixa como paga; a data do pagamento vem no corpo.
+        saidas.MapPost("/{id:int}/pagar", async (
+            SaidaService service, int id, PagarSaidaRequest request, CancellationToken cancellationToken) =>
+            TypedResults.Ok(await service.MarcarComoPagaAsync(id, request, cancellationToken)));
 
         return api;
     }

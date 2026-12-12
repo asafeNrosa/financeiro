@@ -39,13 +39,6 @@ public class AlertaCalculatorTests
             new DateOnly(vencimento.Year, vencimento.Month, 1), 1, descricao, 120m, forma, Pessoa.Ari,
             vencimento: vencimento, serieId: SerieId, numeroParcela: 1);
 
-    // A operação "marcar como paga" é da T-26; aqui o teste só simula o estado Paga.
-    private static void MarcarComoPaga(Saida saida, DateOnly dataPagamento)
-    {
-        typeof(Saida).GetProperty(nameof(Saida.Situacao))!.SetValue(saida, SituacaoConta.Paga);
-        typeof(Saida).GetProperty(nameof(Saida.DataPagamento))!.SetValue(saida, dataPagamento);
-    }
-
     private static Cartao CartaoComDias(int id = 1) => ComId(Cartao.Criar("Nubank", Pessoa.Ari, 3, 10), id);
 
     private static T ComId<T>(T entidade, int id)
@@ -73,8 +66,10 @@ public class AlertaCalculatorTests
         Assert.Equal(new DateOnly(2027, 1, 10), alerta.Vencimento);
         Assert.Equal("A conta \"Internet\" venceu em 10/01/2027 e não foi paga.", alerta.Mensagem);
 
-        MarcarComoPaga(internet, new DateOnly(2027, 1, 11));
+        // T-26: o método real de marcar como paga (D-36), no lugar da reflexão.
+        internet.MarcarComoPaga(new DateOnly(2027, 1, 11));
 
+        Assert.Equal(SituacaoConta.Paga, internet.Situacao);
         Assert.Empty(Calcular(clock, movimentos));
     }
 
@@ -107,7 +102,7 @@ public class AlertaCalculatorTests
     public void RN17_ContaFixaPagaEVencida_NaoGeraAlerta()
     {
         var conta = ContaFixa(Hoje.AddDays(-5));
-        MarcarComoPaga(conta, Hoje.AddDays(-6));
+        conta.MarcarComoPaga(Hoje.AddDays(-6));
 
         Assert.Empty(Calcular(new FakeClock(Hoje), Movimentos([conta])));
     }
