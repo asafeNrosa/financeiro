@@ -1,3 +1,4 @@
+using Financeiro.Domain.Enums;
 using Financeiro.Domain.Services;
 
 namespace Financeiro.Application.Paineis;
@@ -21,3 +22,52 @@ public sealed record PainelResponse(
         totais.Entradas,
         totais.Saidas);
 }
+
+/// <summary>
+/// As séries dos 7 gráficos da H-12 (RF-17, D-44). Cada lista de valores tem 12 pontos, de janeiro a dezembro.
+/// Nada disso é gravado (C-09).
+/// </summary>
+public sealed record SeriesPainelResponse(
+    EntradasESaidasResponse EntradasESaidas,
+    EvolucaoDoSaldoResponse EvolucaoDoSaldo,
+    IReadOnlyList<SerieDaCategoriaResponse> DespesasPorCategoria,
+    IReadOnlyList<SerieDoResponsavelResponse> GastosPorResponsavel,
+    EvolucaoDosCofrinhosResponse EvolucaoDosCofrinhos,
+    IReadOnlyList<SerieDoCartaoResponse> FaturasDosCartoes,
+    TransferenciasPorSentidoResponse Transferencias)
+{
+    public static SeriesPainelResponse De(SeriesDoPainel series) => new(
+        new EntradasESaidasResponse(series.Entradas, series.Saidas),
+        new EvolucaoDoSaldoResponse(series.Disponivel, series.Comprometido, series.SaldoLivre),
+        series.DespesasPorCategoria
+            .Select(s => new SerieDaCategoriaResponse(s.Item.Id, s.Item.Nome, s.Valores)).ToList(),
+        series.GastosPorResponsavel
+            .Select(s => new SerieDoResponsavelResponse(s.Item, s.Valores)).ToList(),
+        new EvolucaoDosCofrinhosResponse(
+            series.Reservado,
+            series.Cofrinhos.Select(s => new SerieDoCofrinhoResponse(s.Item.Id, s.Item.Nome, s.Valores)).ToList()),
+        series.FaturasDosCartoes
+            .Select(s => new SerieDoCartaoResponse(s.Item.Id, s.Item.Nome, s.Valores)).ToList(),
+        new TransferenciasPorSentidoResponse(series.TransferenciasAriParaAsafe, series.TransferenciasAsafeParaAri));
+}
+
+public sealed record EntradasESaidasResponse(IReadOnlyList<decimal> Entradas, IReadOnlyList<decimal> Saidas);
+
+public sealed record EvolucaoDoSaldoResponse(
+    IReadOnlyList<decimal> Disponivel, IReadOnlyList<decimal> Comprometido, IReadOnlyList<decimal> SaldoLivre);
+
+public sealed record SerieDaCategoriaResponse(int CategoriaId, string Nome, IReadOnlyList<decimal> Valores);
+
+/// <param name="Pessoa">Nula para as saídas sem responsável (RN-01).</param>
+/// <param name="Valores">Total de saídas em cada mês.</param>
+public sealed record SerieDoResponsavelResponse(Pessoa? Pessoa, IReadOnlyList<decimal> Valores);
+
+public sealed record EvolucaoDosCofrinhosResponse(
+    IReadOnlyList<decimal> Reservado, IReadOnlyList<SerieDoCofrinhoResponse> Cofrinhos);
+
+public sealed record SerieDoCofrinhoResponse(int CofrinhoId, string Nome, IReadOnlyList<decimal> Valores);
+
+public sealed record SerieDoCartaoResponse(int CartaoId, string Nome, IReadOnlyList<decimal> Valores);
+
+public sealed record TransferenciasPorSentidoResponse(
+    IReadOnlyList<decimal> AriParaAsafe, IReadOnlyList<decimal> AsafeParaAri);

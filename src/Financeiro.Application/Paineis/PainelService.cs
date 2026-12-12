@@ -8,8 +8,9 @@ using Financeiro.Domain.Services;
 namespace Financeiro.Application.Paineis;
 
 /// <summary>
-/// RF-15, RF-16 e D-15: carrega os movimentos e devolve os 7 indicadores do painel (T-30, T-31, D-42, D-43).
-/// As contas ficam no Domínio: <see cref="PainelCalculator"/> e <see cref="TotaisDoPeriodoCalculator"/>.
+/// RF-15 a RF-17 e D-15: carrega os movimentos e devolve os 7 indicadores do painel (T-30, T-31, D-42, D-43) e as
+/// séries dos 7 gráficos (T-32, D-44). As contas ficam no Domínio: <see cref="PainelCalculator"/>,
+/// <see cref="TotaisDoPeriodoCalculator"/> e <see cref="SeriesDoPainelCalculator"/>.
 /// </summary>
 public sealed class PainelService(
     IConfiguracaoRepository configuracoes,
@@ -17,7 +18,9 @@ public sealed class PainelService(
     IEntradaRepository entradas,
     ISaidaRepository saidas,
     IDepositoCofrinhoRepository depositos,
-    ITransferenciaRepository transferencias)
+    ITransferenciaRepository transferencias,
+    ICategoriaRepository categorias,
+    ICartaoRepository cartoes)
 {
     public const string PosicaoInicioDoAno = "inicio";
 
@@ -52,6 +55,29 @@ public sealed class PainelService(
             de, ate, movimentos.Entradas, movimentos.Saidas, todosOsCofrinhos, filtro);
 
         return PainelResponse.De(painel, totais);
+    }
+
+    /// <summary>
+    /// RF-17, H-12 e D-44: as séries dos 7 gráficos, com 12 pontos mensais do <paramref name="ano"/>. Os dados são
+    /// lidos uma vez só e os meses são calculados em memória (R-07).
+    /// </summary>
+    public async Task<SeriesPainelResponse> ObterSeriesAsync(
+        int? ano, FiltroPainel filtro, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        Validar(ano, null, null, filtro);
+
+        var movimentos = await MovimentosAsync(cancellationToken);
+        var series = SeriesDoPainelCalculator.Calcular(
+            ano!.Value,
+            movimentos,
+            await cofrinhos.ListAsync(cancellationToken),
+            await categorias.ListAsync(somenteAtivas: false, cancellationToken),
+            await cartoes.ListAsync(cancellationToken),
+            Categoria.IdsDeDivida,
+            filtro);
+
+        return SeriesPainelResponse.De(series);
     }
 
     /// <summary>D-04, D-05 e D-42: movimentos de qualquer data; saldos iniciais zero sem configuração.</summary>

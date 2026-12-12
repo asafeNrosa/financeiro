@@ -88,9 +88,16 @@ public static class PainelCalculator
 
     private static decimal CalcularReservado(
         DateOnly posicao, MovimentosRegistrados movimentos, IEnumerable<Cofrinho> cofrinhos, Pessoa? responsavel) =>
-        cofrinhos
-            .Where(c => responsavel is null || TitularEh(c.Titular, responsavel.Value))
+        FiltrarCofrinhos(cofrinhos, responsavel)
             .Sum(c => SaldoCofrinhoCalculator.Calcular(c, movimentos.Depositos, movimentos.Saidas, posicao).Saldo);
+
+    /// <summary>D-23: os cofrinhos que contam no Reservado; com responsável, só os de que a pessoa é titular.</summary>
+    public static IEnumerable<Cofrinho> FiltrarCofrinhos(IEnumerable<Cofrinho> cofrinhos, Pessoa? responsavel)
+    {
+        ArgumentNullException.ThrowIfNull(cofrinhos);
+
+        return cofrinhos.Where(c => responsavel is null || TitularEh(c.Titular, responsavel.Value));
+    }
 
     /// <summary>
     /// RN-16 e D-43: as saídas que passam por todos os filtros, por interseção. É a base do Comprometido e do
