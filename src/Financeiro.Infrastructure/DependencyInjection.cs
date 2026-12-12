@@ -1,4 +1,5 @@
 using Financeiro.Application.Repositories;
+using Financeiro.Domain;
 using Financeiro.Infrastructure.Persistence;
 using Financeiro.Infrastructure.Persistence.Repositories;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,7 @@ public static class DependencyInjection
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<CriadoEmInterceptor>();
+        services.TryAddSingleton<IClock, SystemClock>();
 
         services.AddDbContext<FinanceiroDbContext>((provider, options) =>
             Configure(options, ObterConnectionString(configuration), provider.GetRequiredService<CriadoEmInterceptor>()));
@@ -41,6 +43,7 @@ public static class DependencyInjection
         services.AddScoped<ITransferenciaRepository, TransferenciaRepository>();
         services.AddScoped<IFaturaPagamentoRepository, FaturaPagamentoRepository>();
         services.AddScoped<ICompraNoCreditoRepository, SaidaRepository>();
+        services.AddScoped<ISaidaParaAlertaRepository, SaidaRepository>();
 
         return services;
     }

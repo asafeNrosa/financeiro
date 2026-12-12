@@ -4,11 +4,24 @@ using Financeiro.Domain.Enums;
 
 namespace Financeiro.Domain.Services;
 
+/// <summary>
+/// O que gerou o alerta, para a tela agir (D-46): a conta fixa (<paramref name="SaidaId"/>), a fatura
+/// (<paramref name="CartaoId"/> e <paramref name="MesReferencia"/>), a conta da <paramref name="Pessoa"/> ou o cofrinho
+/// (<paramref name="CofrinhoId"/>). Os demais campos são nulos.
+/// </summary>
+public sealed record ReferenciaDoAlerta(
+    int? SaidaId = null,
+    int? CartaoId = null,
+    DateOnly? MesReferencia = null,
+    Pessoa? Pessoa = null,
+    int? CofrinhoId = null);
+
 /// <summary>Alerta mostrado ao usuário (RF-19).</summary>
 /// <param name="Tipo">Vencida (vermelho), VenceEmBreve (amarelo) ou SaldoNegativo.</param>
 /// <param name="Mensagem">Texto em português para o usuário.</param>
 /// <param name="Vencimento">Data de vencimento da conta ou da fatura; nulo no saldo negativo.</param>
-public sealed record Alerta(TipoAlerta Tipo, string Mensagem, DateOnly? Vencimento);
+/// <param name="Referencia">O que gerou o alerta (D-46).</param>
+public sealed record Alerta(TipoAlerta Tipo, string Mensagem, DateOnly? Vencimento, ReferenciaDoAlerta Referencia);
 
 /// <summary>
 /// RN-17, PA-11 e RN-19: calcula os alertas na data <c>hoje</c>. Nada é gravado (D-13).
@@ -73,7 +86,7 @@ public static class AlertaCalculator
                 ? $"A conta \"{conta.Descricao}\" venceu em {Formatar(vencimento)} e não foi paga."
                 : $"A conta \"{conta.Descricao}\" vence em {Formatar(vencimento)}.";
 
-            yield return new Alerta(tipo.Value, mensagem, vencimento);
+            yield return new Alerta(tipo.Value, mensagem, vencimento, new ReferenciaDoAlerta(SaidaId: conta.Id));
         }
     }
 
@@ -118,7 +131,11 @@ public static class AlertaCalculator
                 ? $"{descricao} venceu em {Formatar(fatura.Vencimento)} e não foi paga."
                 : $"{descricao} vence em {Formatar(fatura.Vencimento)}.";
 
-            yield return new Alerta(tipo.Value, mensagem, fatura.Vencimento);
+            yield return new Alerta(
+                tipo.Value,
+                mensagem,
+                fatura.Vencimento,
+                new ReferenciaDoAlerta(CartaoId: fatura.CartaoId, MesReferencia: fatura.Referencia));
         }
     }
 
@@ -141,7 +158,10 @@ public static class AlertaCalculator
             if (saldo < 0m)
             {
                 yield return new Alerta(
-                    TipoAlerta.SaldoNegativo, $"O saldo da conta de {pessoa} está negativo.", null);
+                    TipoAlerta.SaldoNegativo,
+                    $"O saldo da conta de {pessoa} está negativo.",
+                    null,
+                    new ReferenciaDoAlerta(Pessoa: pessoa));
             }
         }
 
@@ -152,7 +172,10 @@ public static class AlertaCalculator
             if (saldo < 0m)
             {
                 yield return new Alerta(
-                    TipoAlerta.SaldoNegativo, $"O saldo do cofrinho \"{cofrinho.Nome}\" está negativo.", null);
+                    TipoAlerta.SaldoNegativo,
+                    $"O saldo do cofrinho \"{cofrinho.Nome}\" está negativo.",
+                    null,
+                    new ReferenciaDoAlerta(CofrinhoId: cofrinho.Id));
             }
         }
     }

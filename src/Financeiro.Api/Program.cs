@@ -1,5 +1,6 @@
 using Financeiro.Api.Endpoints;
 using Financeiro.Api.Errors;
+using Financeiro.Application.Alertas;
 using Financeiro.Application.Cartoes;
 using Financeiro.Application.Categorias;
 using Financeiro.Application.Cofrinhos;
@@ -29,6 +30,7 @@ builder.Services.AddScoped<DepositoService>();
 builder.Services.AddScoped<TransferenciaService>();
 builder.Services.AddScoped<FaturaService>();
 builder.Services.AddScoped<PainelService>();
+builder.Services.AddScoped<AlertaService>();
 
 var app = builder.Build();
 
@@ -47,5 +49,6 @@ api.MapDepositoEndpoints();
 api.MapTransferenciaEndpoints();
 api.MapFaturaEndpoints();
 api.MapPainelEndpoints();
+api.MapAlertaEndpoints();
 
 app.Run();

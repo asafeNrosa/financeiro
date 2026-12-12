@@ -19,6 +19,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <Compile Include="..\Financeiro.Domain.Tests\Fakes\FakeClock.cs" Link="Fakes\FakeClock.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\..\src\Financeiro.Api\Financeiro.Api.csproj" />
     <ProjectReference Include="..\..\src\Financeiro.Infrastructure\Financeiro.Infrastructure.csproj" />
   </ItemGroup>

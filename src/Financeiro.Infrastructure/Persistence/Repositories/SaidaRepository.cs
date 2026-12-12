@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace Financeiro.Infrastructure.Persistence.Repositories;
 
 internal sealed class SaidaRepository(FinanceiroDbContext context)
-    : EfRepository<Saida>(context), ISaidaRepository, ICompraNoCreditoRepository
+    : EfRepository<Saida>(context), ISaidaRepository, ICompraNoCreditoRepository, ISaidaParaAlertaRepository
 {
     public async Task AddRangeAsync(IEnumerable<Saida> entities, CancellationToken cancellationToken = default)
     {
@@ -30,6 +30,18 @@ internal sealed class SaidaRepository(FinanceiroDbContext context)
                 && s.CartaoId == cartaoId
                 && s.FaturaReferencia >= referenciaDe
                 && s.FaturaReferencia <= referenciaAte)
+            .OrderBy(s => s.Data)
+            .ThenBy(s => s.Id)
+            .ToListAsync(cancellationToken);
+
+    public async Task<IReadOnlyList<Saida>> ListParaAlertasAsync(
+        DateOnly hoje, DateOnly limite, CancellationToken cancellationToken = default) =>
+        await Context.Saidas
+            .AsNoTracking()
+            .Where(s => s.FormaPagamento == FormaPagamento.Credito
+                ? (s.FaturaVencimento ?? s.Data) <= limite
+                : s.Data <= hoje
+                    || (s.SerieId != null && s.Situacao == SituacaoConta.Pendente && s.Vencimento <= limite))
             .OrderBy(s => s.Data)
             .ThenBy(s => s.Id)
             .ToListAsync(cancellationToken);

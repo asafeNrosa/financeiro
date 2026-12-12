@@ -246,4 +246,30 @@ public class AlertaCalculatorTests
         Assert.Equal(TipoAlerta.SaldoNegativo, alerta.Tipo);
         Assert.Equal("O saldo do cofrinho \"Ari - Viagem\" está negativo.", alerta.Mensagem);
     }
+
+    // ---------- Referência para a tela agir (D-46) ----------
+
+    [Fact]
+    public void RF19_CadaAlertaTrazSoAReferenciaDoQueOGerou()
+    {
+        var conta = ComId(ContaFixa(Hoje.AddDays(-1), FormaPagamento.ADefinir), 41);
+        var compra = CompraNoCredito(5, new DateOnly(2026, 12, 1), Hoje.AddDays(1));
+        var cofrinho = ComId(Cofrinho.Criar("Viagem", TitularCofrinho.Ari, null, 50m, 0m), 3);
+        var saida = Saida.Criar(Hoje, 1, "Passagem", 80m, FormaPagamento.Cofrinho, Pessoa.Ari, cofrinhoId: 3);
+
+        var alertas = Calcular(
+            new FakeClock(Hoje),
+            Movimentos([conta, compra, saida], saldoAsafe: -1m),
+            cofrinhos: [cofrinho],
+            cartoes: [CartaoComDias(5)]);
+
+        Assert.Equal(
+            [
+                new ReferenciaDoAlerta(SaidaId: 41),
+                new ReferenciaDoAlerta(CartaoId: 5, MesReferencia: new DateOnly(2026, 12, 1)),
+                new ReferenciaDoAlerta(Pessoa: Pessoa.Asafe),
+                new ReferenciaDoAlerta(CofrinhoId: 3),
+            ],
+            alertas.Select(a => a.Referencia));
+    }
 }

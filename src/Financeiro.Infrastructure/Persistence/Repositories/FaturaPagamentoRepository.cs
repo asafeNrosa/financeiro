@@ -15,6 +15,13 @@ internal sealed class FaturaPagamentoRepository(FinanceiroDbContext context)
             .Where(p => p.CartaoId == cartaoId && p.MesReferencia >= de && p.MesReferencia <= ate)
             .ToListAsync(cancellationToken);
 
+    public async Task<IReadOnlyList<FaturaPagamento>> ListAteAsync(
+        DateOnly ate, CancellationToken cancellationToken = default) =>
+        await Context.FaturaPagamentos
+            .AsNoTracking()
+            .Where(p => p.MesReferencia <= ate)
+            .ToListAsync(cancellationToken);
+
     public Task<FaturaPagamento?> GetAsync(int cartaoId, DateOnly mesReferencia, CancellationToken cancellationToken = default) =>
         Context.FaturaPagamentos.SingleOrDefaultAsync(
             p => p.CartaoId == cartaoId && p.MesReferencia == mesReferencia, cancellationToken);

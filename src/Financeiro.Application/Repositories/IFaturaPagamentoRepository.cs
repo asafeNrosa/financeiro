@@ -11,6 +11,9 @@ public interface IFaturaPagamentoRepository
     /// <summary>Pagamentos do cartão com mês de referência entre <paramref name="de"/> e <paramref name="ate"/> (inclusive).</summary>
     Task<IReadOnlyList<FaturaPagamento>> ListAsync(int cartaoId, DateOnly de, DateOnly ate, CancellationToken cancellationToken = default);
 
+    /// <summary>Pagamentos de todos os cartões com mês de referência até <paramref name="ate"/> (inclusive), para os alertas (D-46).</summary>
+    Task<IReadOnlyList<FaturaPagamento>> ListAteAsync(DateOnly ate, CancellationToken cancellationToken = default);
+
     /// <summary>O pagamento da fatura do cartão no mês de referência, ou <c>null</c> se ela não foi paga.</summary>
     Task<FaturaPagamento?> GetAsync(int cartaoId, DateOnly mesReferencia, CancellationToken cancellationToken = default);
 
