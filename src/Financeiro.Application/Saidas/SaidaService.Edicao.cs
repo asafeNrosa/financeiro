@@ -120,6 +120,7 @@ public sealed partial class SaidaService
             request, descricao, forma, cartao, cofrinho, data, request.Vencimento, FaturaMantida(saida, data, forma, cartao));
 
         VerificarDesativadasTrocadas(saida, categoria, cartao, cofrinho);
+        saida.ValidarEdicao(novosDados); // D-37: conta paga não vai para "A definir".
 
         // RN-19, D-32: revalida como na criação, com a versão antiga fora do cálculo (não conta duas vezes).
         SaldoGuard.ValidarSaida(
@@ -157,6 +158,12 @@ public sealed partial class SaidaService
             : null;
 
         VerificarDesativadasTrocadas(saida, categoria, cartao, cofrinho);
+
+        // D-37: se qualquer ocorrência alcançada já está paga, "A definir" é recusado antes de alterar qualquer coisa.
+        foreach (var (ocorrencia, novosDados) in edicoes)
+        {
+            ocorrencia.ValidarEdicao(novosDados);
+        }
 
         // PA-09 e D-14: saída de série não passa pelo SaldoGuard, nem na edição.
         await unitOfWork.ExecuteInTransactionAsync(async token =>

@@ -113,6 +113,61 @@ public class MarcarComoPagaTests
         Assert.Equal(new DateOnly(2027, 1, 8), conta.DataPagamento);
     }
 
+    // ---------- Conta paga editada para "A definir" (B-12, D-37) ----------
+
+    [Fact]
+    public void D37_ContaPaga_EditadaParaADefinir_Recusa422ComAMensagemDaB12_ENadaMuda()
+    {
+        var conta = ContaFixa();
+        conta.MarcarComoPaga(new DateOnly(2027, 1, 9));
+        var novosDados = Saida.Criar(
+            Vencimento, 2, "Internet nova", 150m, FormaPagamento.ADefinir, null,
+            vencimento: Vencimento, serieId: SerieId, numeroParcela: 1);
+
+        var erro = Assert.Throws<RegraDeNegocioException>(() => conta.Editar(novosDados));
+
+        Assert.Equal(Saida.DefinaAFormaDePagamentoMessage, erro.Message);
+        Assert.Contains("forma de pagamento", erro.Message);
+        Assert.Equal(FormaPagamento.Pix, conta.FormaPagamento);
+        Assert.Equal(Pessoa.Ari, conta.Pessoa);
+        Assert.Equal(1, conta.CategoriaId);
+        Assert.Equal("Internet", conta.Descricao);
+        Assert.Equal(120m, conta.Valor);
+        Assert.Equal(SituacaoConta.Paga, conta.Situacao);
+        Assert.Equal(new DateOnly(2027, 1, 9), conta.DataPagamento);
+    }
+
+    [Fact]
+    public void D37_ContaPendente_EditadaParaADefinir_EhAceita()
+    {
+        var conta = ContaFixa();
+        var novosDados = Saida.Criar(
+            Vencimento, 1, "Internet", 120m, FormaPagamento.ADefinir, null,
+            vencimento: Vencimento, serieId: SerieId, numeroParcela: 1);
+
+        conta.Editar(novosDados);
+
+        Assert.Equal(FormaPagamento.ADefinir, conta.FormaPagamento);
+        Assert.Null(conta.Pessoa);
+        Assert.Equal(SituacaoConta.Pendente, conta.Situacao);
+    }
+
+    [Fact]
+    public void D37_ContaPaga_EditadaParaOutraForma_ContinuaAceita()
+    {
+        var conta = ContaFixa();
+        conta.MarcarComoPaga(new DateOnly(2027, 1, 9));
+        var novosDados = Saida.Criar(
+            Vencimento, 1, "Internet", 120m, FormaPagamento.Dinheiro, null,
+            vencimento: Vencimento, serieId: SerieId, numeroParcela: 1);
+
+        conta.Editar(novosDados);
+
+        Assert.Equal(FormaPagamento.Dinheiro, conta.FormaPagamento);
+        Assert.Equal(SituacaoConta.Paga, conta.Situacao);
+        Assert.Equal(new DateOnly(2027, 1, 9), conta.DataPagamento);
+    }
+
     /// <summary>D-12 e PA-12: a situação só alimenta alertas; o saldo da conta segue a regra do mês.</summary>
     [Fact]
     public void PA12_PagarNaoMudaOSaldoDaConta()

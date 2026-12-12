@@ -142,14 +142,29 @@ public sealed class Saida
     }
 
     /// <summary>
+    /// B-12 e D-37: recusa (422) a edição de uma conta já paga para a forma "A definir", com a mesma mensagem da B-12;
+    /// a conta pendente pode ir para "A definir". Não altera nada.
+    /// </summary>
+    public void ValidarEdicao(Saida novosDados)
+    {
+        ArgumentNullException.ThrowIfNull(novosDados);
+
+        if (Situacao == SituacaoConta.Paga && novosDados.FormaPagamento == FormaPagamento.ADefinir)
+        {
+            throw new RegraDeNegocioException(DefinaAFormaDePagamentoMessage);
+        }
+    }
+
+    /// <summary>
     /// RF-12 e D-35: edita a saída com os dados de <paramref name="novosDados"/>, uma saída montada por
     /// <see cref="Criar"/> ou <see cref="CriarPagaComCofrinho"/> (que já validaram os valores). Troca data, categoria,
     /// descrição, valor, forma, pessoa, cartão, cofrinho, pessoa do cofrinho, vencimento e fatura; mantém o <c>Id</c>,
     /// o <c>CriadoEm</c>, a situação e a data de pagamento, a série, o número da parcela e a origem da importação.
+    /// Antes, aplica <see cref="ValidarEdicao"/> (D-37).
     /// </summary>
     public void Editar(Saida novosDados)
     {
-        ArgumentNullException.ThrowIfNull(novosDados);
+        ValidarEdicao(novosDados);
 
         Data = novosDados.Data;
         CategoriaId = novosDados.CategoriaId;

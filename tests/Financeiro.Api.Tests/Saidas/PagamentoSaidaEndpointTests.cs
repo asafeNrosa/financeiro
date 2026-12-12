@@ -189,11 +189,73 @@ public sealed class PagamentoSaidaEndpointTests(TestDatabaseFixture database) : 
         Assert.Equal(paga with { Valor = 120m }, editada);
     }
 
+    // ---------- Conta paga editada para "A definir" (B-12, D-37) ----------
+
+    [Fact]
+    public async Task D37_ContaPagaEditadaParaADefinir_Devolve422ComAMensagemDaB12_ENadaMuda()
+    {
+        var serie = await CriarSerie(Recorrente(FormaPagamento.Pix, Pessoa.Ari));
+        var paga = await Pagar(serie.Saidas[0].Id, Janeiro9);
+        var antes = await Listar();
+
+        var response = await _client.PutAsJsonAsync($"{Url}/{paga.Id}", ParaADefinir(paga));
+
+        var problem = await AssertRegra(response);
+        Assert.Equal(Saida.DefinaAFormaDePagamentoMessage, problem.Detail);
+        Assert.Contains("forma de pagamento", problem.Detail);
+        Assert.Equal(antes, await Listar());
+        await using var context = database.CreateContext(TimeProvider.System);
+        var gravada = await context.Saidas.SingleAsync(s => s.Id == paga.Id);
+        Assert.Equal(FormaPagamento.Pix, gravada.FormaPagamento);
+        Assert.Equal(SituacaoConta.Paga, gravada.Situacao);
+        Assert.Equal(Janeiro9, gravada.DataPagamento);
+        var serieGravada = await context.SeriesSaida.SingleAsync(s => s.Id == serie.Id);
+        Assert.Equal(FormaPagamento.Pix, serieGravada.Forma);
+    }
+
+    [Fact]
+    public async Task D37_EstaEProximas_ComUmaOcorrenciaSeguintePaga_Devolve422_ENadaMuda()
+    {
+        var serie = await CriarSerie(Recorrente(FormaPagamento.Pix, Pessoa.Ari));
+        await Pagar(serie.Saidas[1].Id, Janeiro9);
+        var antes = await Listar();
+        var janeiro = serie.Saidas[0];
+
+        var response = await _client.PutAsJsonAsync($"{Url}/{janeiro.Id}?escopo=esta-e-proximas", ParaADefinir(janeiro));
+
+        var problem = await AssertRegra(response);
+        Assert.Equal(Saida.DefinaAFormaDePagamentoMessage, problem.Detail);
+        Assert.Equal(antes, await Listar());
+        await using var context = database.CreateContext(TimeProvider.System);
+        var serieGravada = await context.SeriesSaida.SingleAsync(s => s.Id == serie.Id);
+        Assert.Equal(FormaPagamento.Pix, serieGravada.Forma);
+    }
+
+    [Fact]
+    public async Task D37_ContaPendenteEditadaParaADefinir_EhAceita()
+    {
+        var serie = await CriarSerie(Recorrente(FormaPagamento.Pix, Pessoa.Ari));
+        var pendente = serie.Saidas[0];
+
+        var response = await _client.PutAsJsonAsync($"{Url}/{pendente.Id}", ParaADefinir(pendente));
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var editada = (await response.Content.ReadFromJsonAsync<SaidaResponse>())!;
+        Assert.Equal(FormaPagamento.ADefinir, editada.Forma);
+        Assert.Null(editada.Pessoa);
+        Assert.Equal(SituacaoConta.Pendente, editada.Situacao);
+        Assert.Equal(editada, (await Listar()).Single(s => s.Id == pendente.Id));
+    }
+
     // ---------- Auxiliares ----------
 
     private static SaidaRequest Recorrente(FormaPagamento forma, Pessoa? pessoa) =>
         new(Janeiro1, CategoriaCasa, "Internet", 99.90m, forma, pessoa, Vencimento: new DateOnly(2027, 1, 10),
             Recorrencia: new RecorrenciaRequest("mensal", new DateOnly(2027, 3, 1)));
+
+    private static SaidaRequest ParaADefinir(SaidaResponse saida) =>
+        new(saida.Data, saida.CategoriaId, saida.Descricao, saida.Valor, FormaPagamento.ADefinir, null,
+            Vencimento: saida.Vencimento);
 
     private Task<HttpResponseMessage> PostPagar(int id, DateOnly dataPagamento) =>
         _client.PostAsJsonAsync($"{Url}/{id}/pagar", new PagarSaidaRequest(dataPagamento));
