@@ -32,4 +32,21 @@ public class TransferenciaTests
         Assert.Equal(origem, transferencia.Origem);
         Assert.Equal(destino, transferencia.Destino);
     }
+
+    /// <summary>RF-12 e D-40: editar troca data, valor, descrição e sentido.</summary>
+    [Fact]
+    public void RF12_Editar_TrocaDataValorDescricaoESentido()
+    {
+        var transferencia = Transferencia.Criar(Dia, 300m, "Acerto", Pessoa.Asafe, Pessoa.Ari);
+        var novaData = new DateOnly(2027, 4, 2);
+
+        transferencia.Editar(Transferencia.Criar(novaData, 120m, "Aluguel", Pessoa.Ari, Pessoa.Asafe));
+
+        Assert.Equal(novaData, transferencia.Data);
+        Assert.Equal(120m, transferencia.Valor);
+        Assert.Equal("Aluguel", transferencia.Descricao);
+        Assert.Equal(SentidoTransferencia.AriParaAsafe, transferencia.Sentido);
+        Assert.Equal(Pessoa.Ari, transferencia.Origem);
+        Assert.Equal(Pessoa.Asafe, transferencia.Destino);
+    }
 }

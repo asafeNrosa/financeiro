@@ -39,4 +39,18 @@ public sealed class Transferencia
         var sentido = origem == Pessoa.Ari ? SentidoTransferencia.AriParaAsafe : SentidoTransferencia.AsafeParaAri;
         return Criar(data, valor, descricao, sentido);
     }
+
+    /// <summary>
+    /// RF-12 e D-40: troca data, valor, descrição e sentido pelos de <paramref name="novosDados"/>, criado por uma das
+    /// fábricas (que já validaram os valores e a B-07). Mantém o <c>Id</c> e o <c>CriadoEm</c>.
+    /// </summary>
+    public void Editar(Transferencia novosDados)
+    {
+        ArgumentNullException.ThrowIfNull(novosDados);
+
+        Data = novosDados.Data;
+        Valor = novosDados.Valor;
+        Descricao = novosDados.Descricao;
+        Sentido = novosDados.Sentido;
+    }
 }

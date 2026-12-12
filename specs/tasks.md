@@ -70,7 +70,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-25 | Editar e excluir saída (única ou de série), com escopo "só esta" ou "esta e as próximas" nas séries | RF-12, B-06 | T-24 | Teste: excluir "esta e as próximas" remove as parcelas seguintes e mantém as anteriores; editar saída única passa de novo pelo `SaldoGuard`, sem contar a própria saída duas vezes (a versão antiga sai do cálculo); excluir nunca é bloqueado | ✔ |
 | T-26 | Marcar conta fixa como paga | RF-08, RN-17, B-12, CA-19, CA-28 | T-24, T-13 | Testes: CA-28 devolve 422; ao pagar, o alerta vermelho some; no teste CA19, a marcação de paga por reflexão é substituída pelo método real de marcar como paga | ✔ |
 | T-27 | Depósito em cofrinho, com conta de origem obrigatória no compartilhado | RF-10, RF-13, RN-20, CA-01, CA-26 | T-12, T-20 | Testes CA-01 e CA-26 passam pela API; editar e excluir depósito, com revalidação do saldo na edição | ✔ |
-| T-28 | Transferências entre Ari e Asafe | RF-11, RN-05, B-07, CA-03 | T-12, T-17 | Teste CA-03 e teste de transferência para a mesma pessoa (recusada); editar e excluir transferência, com revalidação do saldo na edição | ☐ |
+| T-28 | Transferências entre Ari e Asafe | RF-11, RN-05, B-07, CA-03 | T-12, T-17 | Teste CA-03 e teste de transferência para a mesma pessoa (recusada); editar e excluir transferência, com revalidação do saldo na edição | ✔ |
 | T-29 | Faturas: listar por cartão e mês, e marcar fatura como paga | RF-18, D-11, PA-12 | T-23, T-21 | Teste: fatura mostra total, fechamento e vencimento; pagar tira o alerta, mas não muda o saldo | ☐ |
 
 ## Fase 5 — Painel e alertas
