@@ -29,21 +29,23 @@ public static class TotaisDoPeriodoCalculator
         ArgumentNullException.ThrowIfNull(entradas);
         ArgumentNullException.ThrowIfNull(filtro);
 
-        return Calcular(
-            de,
-            ate,
-            entradas.Where(e => filtro.Responsavel is null || e.Pessoa == filtro.Responsavel),
-            PainelCalculator.FiltrarSaidas(saidas, cofrinhos, filtro));
+        return new TotaisDoPeriodo(
+            entradas
+                .Where(e => filtro.Responsavel is null || e.Pessoa == filtro.Responsavel)
+                .Where(e => e.Data >= de && e.Data <= ate)
+                .Sum(e => e.Valor),
+            SaidasDoPeriodo(de, ate, saidas, cofrinhos, filtro).Sum(s => s.Valor));
     }
 
     public static TotaisDoPeriodo Calcular(
-        DateOnly de, DateOnly ate, IEnumerable<Entrada> entradas, IEnumerable<Saida> saidas)
-    {
-        ArgumentNullException.ThrowIfNull(entradas);
-        ArgumentNullException.ThrowIfNull(saidas);
+        DateOnly de, DateOnly ate, IEnumerable<Entrada> entradas, IEnumerable<Saida> saidas) =>
+        Calcular(de, ate, entradas, saidas, [], new FiltroPainel());
 
-        return new TotaisDoPeriodo(
-            entradas.Where(e => e.Data >= de && e.Data <= ate).Sum(e => e.Valor),
-            saidas.Where(s => s.Data >= de && s.Data <= ate).Sum(s => s.Valor));
-    }
+    /// <summary>
+    /// D-42, D-43 e D-45: as saídas que formam o Total de saídas do período. O detalhamento por item
+    /// (<see cref="DetalhamentoPorItemCalculator"/>) usa as mesmas, para a soma dele bater com o total.
+    /// </summary>
+    public static IEnumerable<Saida> SaidasDoPeriodo(
+        DateOnly de, DateOnly ate, IEnumerable<Saida> saidas, IEnumerable<Cofrinho> cofrinhos, FiltroPainel filtro) =>
+        PainelCalculator.FiltrarSaidas(saidas, cofrinhos, filtro).Where(s => s.Data >= de && s.Data <= ate);
 }

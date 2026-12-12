@@ -8,9 +8,10 @@ using Financeiro.Domain.Services;
 namespace Financeiro.Application.Paineis;
 
 /// <summary>
-/// RF-15 a RF-17 e D-15: carrega os movimentos e devolve os 7 indicadores do painel (T-30, T-31, D-42, D-43) e as
-/// séries dos 7 gráficos (T-32, D-44). As contas ficam no Domínio: <see cref="PainelCalculator"/>,
-/// <see cref="TotaisDoPeriodoCalculator"/> e <see cref="SeriesDoPainelCalculator"/>.
+/// RF-15 a RF-17 e D-15: carrega os movimentos e devolve os 7 indicadores do painel (T-30, T-31, D-42, D-43), as
+/// séries dos 7 gráficos (T-32, D-44) e o detalhamento por item (T-33, D-45). As contas ficam no Domínio:
+/// <see cref="PainelCalculator"/>, <see cref="TotaisDoPeriodoCalculator"/>, <see cref="SeriesDoPainelCalculator"/> e
+/// <see cref="DetalhamentoPorItemCalculator"/>.
 /// </summary>
 public sealed class PainelService(
     IConfiguracaoRepository configuracoes,
@@ -39,8 +40,7 @@ public sealed class PainelService(
         ArgumentNullException.ThrowIfNull(filtro);
         Validar(ano, mes, posicao, filtro);
 
-        var de = new DateOnly(ano!.Value, mes ?? 1, 1);
-        var ate = FimDoMes(ano.Value, mes ?? 12);
+        var (de, ate) = Periodo(ano!.Value, mes);
         var dataDaPosicao = posicao switch
         {
             null => ate,
@@ -78,6 +78,28 @@ public sealed class PainelService(
             filtro);
 
         return SeriesPainelResponse.De(series);
+    }
+
+    /// <summary>
+    /// H-13, RN-15 e D-45: as saídas do período somadas por item, com os mesmos parâmetros e filtros do Total de saídas
+    /// de <see cref="ObterAsync"/>.
+    /// </summary>
+    public async Task<IReadOnlyList<ItemDoDetalhamentoResponse>> ObterDetalhamentoAsync(
+        int? ano, int? mes, FiltroPainel filtro, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        Validar(ano, mes, null, filtro);
+
+        var (de, ate) = Periodo(ano!.Value, mes);
+        var itens = DetalhamentoPorItemCalculator.Calcular(
+            de,
+            ate,
+            await saidas.ListAsync(cancellationToken: cancellationToken),
+            await cofrinhos.ListAsync(cancellationToken),
+            filtro);
+        var nomes = (await categorias.ListAsync(somenteAtivas: false, cancellationToken)).ToDictionary(c => c.Id, c => c.Nome);
+
+        return itens.Select(item => ItemDoDetalhamentoResponse.De(item, nomes)).ToList();
     }
 
     /// <summary>D-04, D-05 e D-42: movimentos de qualquer data; saldos iniciais zero sem configuração.</summary>
@@ -135,6 +157,10 @@ public sealed class PainelService(
         int.TryParse(texto, NumberStyles.None, CultureInfo.InvariantCulture, out var mes) && mes is >= 1 and <= 12
             ? mes
             : null;
+
+    /// <summary>D-42: o mês pedido ou, sem ele, o ano inteiro.</summary>
+    private static (DateOnly De, DateOnly Ate) Periodo(int ano, int? mes) =>
+        (new DateOnly(ano, mes ?? 1, 1), FimDoMes(ano, mes ?? 12));
 
     private static DateOnly FimDoMes(int ano, int mes) => new(ano, mes, DateTime.DaysInMonth(ano, mes));
 }

@@ -71,3 +71,22 @@ public sealed record SerieDoCartaoResponse(int CartaoId, string Nome, IReadOnlyL
 
 public sealed record TransferenciasPorSentidoResponse(
     IReadOnlyList<decimal> AriParaAsafe, IReadOnlyList<decimal> AsafeParaAri);
+
+/// <summary>Um item do detalhamento (H-13, RN-15, D-45). Nada disso é gravado (C-09).</summary>
+/// <param name="Descricao">Descrição das saídas somadas, ou "Demais itens".</param>
+/// <param name="CategoriaId">Nula em "Demais itens".</param>
+/// <param name="Categoria">Nome da categoria; nulo em "Demais itens".</param>
+/// <param name="Valor">Soma das saídas do item.</param>
+/// <param name="Percentual">Fração do total de saídas (0,25 = 25%), sem arredondar.</param>
+/// <param name="ItensAgrupados">Quantos itens "Demais itens" soma; nulo nos outros.</param>
+public sealed record ItemDoDetalhamentoResponse(
+    string Descricao, int? CategoriaId, string? Categoria, decimal Valor, decimal Percentual, int? ItensAgrupados)
+{
+    public static ItemDoDetalhamentoResponse De(ItemDoDetalhamento item, IReadOnlyDictionary<int, string> categorias) => new(
+        item.Descricao,
+        item.CategoriaId,
+        item.CategoriaId is { } id ? categorias[id] : null,
+        item.Valor,
+        item.Percentual,
+        item.ItensAgrupados);
+}

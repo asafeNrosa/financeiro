@@ -80,7 +80,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-30 | `GET /painel`: os 7 indicadores, com ano, mês e posição dos saldos | RF-15, RF-16, D-15 | T-15, T-23 | Teste de integração confere os 7 valores com dados fictícios conhecidos | ✔ |
 | T-31 | Filtros de responsável, categoria, forma e cartão no painel | RF-16, RN-16, CA-04, CA-14 | T-30 | Testes CA-04 e CA-14 passam pela API | ✔ |
 | T-32 | Séries dos 7 gráficos no painel | RF-17, H-12 | T-30 | Teste: cada série tem 12 pontos mensais e valores batem com os lançamentos | ✔ |
-| T-33 | `GET /painel/detalhamento` por item, com "Demais itens" acima de 14 | RN-15, CA-09 | T-31 | Teste CA-09 passa; teste com 16 itens agrupa 2 em "Demais itens" | ☐ |
+| T-33 | `GET /painel/detalhamento` por item, com "Demais itens" acima de 14 | RN-15, CA-09 | T-31 | Teste CA-09 passa; teste com 16 itens agrupa 2 em "Demais itens" | ✔ |
 | T-34 | `GET /alertas` | RF-19, RN-17, RN-19 | T-13, T-26 | Teste de integração com `FakeClock`: devolve vencida, vence em breve e saldo negativo | ☐ |
 
 ## Fase 6 — Virada de ano
