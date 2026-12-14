@@ -1,0 +1,35 @@
+<h1>Painel</h1>
+<app-barra-de-filtros />
+
+@if (erro()) {
+  <p class="aviso erro" role="alert">{{ erro() }}</p>
+  <button class="botao" type="button" (click)="carregar()">Tentar de novo</button>
+} @else {
+  <p class="situacao" role="status">{{ indicadores() ? '' : 'Carregando…' }}</p>
+  @for (grupo of grupos(); track $index) {
+    <section [attr.aria-label]="grupo.titulo" [attr.aria-busy]="!indicadores()">
+      <h2>{{ grupo.titulo }}</h2>
+      <dl>
+        @for (indicador of grupo.indicadores; track indicador.campo) {
+          <div class="cartao indicador">
+            <dt>{{ indicador.nome }}</dt>
+            @if (indicadores(); as valores) {
+              <dd class="valor" [class.erro]="valores[indicador.campo] < 0">
+                {{ escreverReais(valores[indicador.campo]) }}
+              </dd>
+            } @else {
+              <dd class="valor">…</dd>
+            }
+            <dd class="ajuda">{{ indicador.ajuda }}</dd>
+          </div>
+        }
+      </dl>
+    </section>
+  }
+}
+
+<!-- Lugar dos gráficos (T-45) e do detalhamento (T-46), com os mesmos FiltrosDoPainel (D-60). -->
+<section class="cartao" aria-labelledby="titulo-graficos">
+  <h2 id="titulo-graficos">Gráficos e detalhamento</h2>
+  <p>Esta parte está em construção.</p>
+</section>

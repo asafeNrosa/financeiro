@@ -17,9 +17,11 @@ function lerProblema(erro: unknown): ProblemDetails | null {
   return corpo && typeof corpo === 'object' && typeof corpo.title === 'string' ? corpo : null;
 }
 
-/** Mensagem da API para avisos que não são de um campo (D-19). */
+/** Mensagem da API para avisos que não são de um campo; no 400, o texto de cada erro (D-19). */
 export function lerMensagem(erro: unknown): string {
-  return lerProblema(erro)?.detail ?? SEM_RESPOSTA;
+  const problema = lerProblema(erro);
+  const erros = Object.values(problema?.errors ?? {}).flat();
+  return erros.length > 0 ? erros.join(' ') : (problema?.detail ?? SEM_RESPOSTA);
 }
 
 /**

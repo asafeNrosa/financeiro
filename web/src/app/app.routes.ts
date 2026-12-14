@@ -14,7 +14,11 @@ function emConstrucao(path: string, titulo: string): Route {
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', title: 'Início · Financeiro', component: Inicio },
-  emConstrucao('painel', 'Painel'),
+  {
+    path: 'painel',
+    title: 'Painel · Financeiro',
+    loadComponent: () => import('./pages/painel/painel').then((arquivo) => arquivo.Painel),
+  },
   {
     path: 'lancar',
     loadChildren: () =>

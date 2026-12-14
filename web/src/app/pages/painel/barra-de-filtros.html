@@ -1,0 +1,102 @@
+<section class="cartao" aria-label="Filtros">
+  <div class="campos">
+    <app-campo rotulo="Ano">
+      <input
+        inputmode="numeric"
+        autocomplete="off"
+        maxlength="4"
+        [value]="filtros().ano"
+        (change)="mudarAno(ano)"
+        #ano
+      />
+    </app-campo>
+    <app-campo rotulo="Mês dos totais">
+      <select (change)="mudar('mes', mes.value)" #mes>
+        <option value="" [selected]="filtros().mes === null">Ano inteiro</option>
+        @for (nome of meses; track nome) {
+          <option [value]="$index + 1" [selected]="filtros().mes === $index + 1">{{ nome }}</option>
+        }
+      </select>
+    </app-campo>
+    <app-campo rotulo="Posição dos saldos">
+      <select (change)="estado.mudar({ posicao: posicao.value || null })" #posicao>
+        <option value="" [selected]="filtros().posicao === null">Fim do período</option>
+        <option value="inicio" [selected]="filtros().posicao === 'inicio'">Início do ano</option>
+        @for (nome of meses; track nome) {
+          <option [value]="$index + 1" [selected]="filtros().posicao === '' + ($index + 1)">
+            Fim de {{ nome.toLowerCase() }}
+          </option>
+        }
+      </select>
+    </app-campo>
+    <app-campo rotulo="Responsável">
+      <select (change)="mudar('pessoa', pessoa.value)" #pessoa>
+        <option value="" [selected]="filtros().pessoa === null">Ambos</option>
+        @for (opcao of pessoas; track opcao.valor) {
+          <option [value]="opcao.valor" [selected]="filtros().pessoa === opcao.valor">
+            {{ opcao.nome }}
+          </option>
+        }
+      </select>
+    </app-campo>
+    <app-campo rotulo="Categoria">
+      <select
+        [disabled]="!listas.valor()"
+        (change)="mudar('categoriaId', categoria.value)"
+        #categoria
+      >
+        <option value="" [selected]="filtros().categoriaId === null">Todas</option>
+        @for (opcao of categorias(); track opcao.valor) {
+          <option [value]="opcao.valor" [selected]="filtros().categoriaId === opcao.valor">
+            {{ opcao.nome }}
+          </option>
+        }
+      </select>
+    </app-campo>
+    <app-campo rotulo="Forma de pagamento">
+      <select (change)="mudar('forma', forma.value)" #forma>
+        <option value="" [selected]="filtros().forma === null">Todas</option>
+        @for (opcao of formas(); track opcao.valor) {
+          <option [value]="opcao.valor" [selected]="filtros().forma === opcao.valor">
+            {{ opcao.nome }}
+          </option>
+        }
+      </select>
+    </app-campo>
+    <app-campo rotulo="Cartão">
+      <select [disabled]="!listas.valor()" (change)="mudar('cartaoId', cartao.value)" #cartao>
+        <option value="" [selected]="filtros().cartaoId === null">Todos</option>
+        @for (opcao of cartoes(); track opcao.valor) {
+          <option [value]="opcao.valor" [selected]="filtros().cartaoId === opcao.valor">
+            {{ opcao.nome }}
+          </option>
+        }
+      </select>
+    </app-campo>
+  </div>
+  @if (listas.erro()) {
+    <p class="erro" role="alert">Categorias e cartões não carregaram. {{ listas.erro() }}</p>
+    <button
+      class="botao secundario"
+      type="button"
+      aria-label="Tentar de novo as categorias e os cartões"
+      (click)="listas.carregar()"
+    >
+      Tentar de novo
+    </button>
+  }
+  <ul>
+    <li>
+      <strong>Mês</strong> muda os totais de entradas e de saídas. <strong>Posição</strong> muda os
+      saldos e o Comprometido; em “Fim do período”, ela acompanha o mês.
+    </li>
+    <li>
+      <strong>Responsável</strong> muda todos os valores. O que não tem responsável (Boleto,
+      Dinheiro e A definir) e o saldo do cofrinho compartilhado só aparecem em “Ambos”.
+    </li>
+    <li>
+      <strong>Categoria, forma e cartão</strong> mudam só o Comprometido, o Saldo livre e o Total de
+      saídas. Os filtros valem juntos.
+    </li>
+  </ul>
+</section>

@@ -24,6 +24,19 @@ export const FORMAS: readonly OpcaoDeForma[] = [
   { nome: 'A definir', forma: FORMA.aDefinir },
 ];
 
+/** As formas da API sem a pessoa, que no painel é outro filtro. `semDono`: ninguém responde por ela (RN-01). */
+export const FORMAS_SEM_PESSOA: readonly { valor: number; nome: string; semDono?: boolean }[] = [
+  { valor: FORMA.pix, nome: 'PIX' },
+  { valor: FORMA.debito, nome: 'Débito' },
+  { valor: FORMA.credito, nome: 'Crédito' },
+  { valor: FORMA.vr, nome: 'VR' },
+  { valor: FORMA.vt, nome: 'VT' },
+  { valor: FORMA.cofrinho, nome: 'Cofrinho' },
+  { valor: FORMA.dinheiro, nome: 'Dinheiro', semDono: true },
+  { valor: FORMA.boleto, nome: 'Boleto / Débito automático', semDono: true },
+  { valor: FORMA.aDefinir, nome: 'A definir', semDono: true },
+];
+
 export function formaDoCofrinho(cofrinho: Cofrinho): OpcaoDeForma {
   return { nome: cofrinho.nome, forma: FORMA.cofrinho, cofrinho };
 }

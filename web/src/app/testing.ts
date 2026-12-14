@@ -65,6 +65,12 @@ export async function abrirPagina(url: string) {
       alvo.click();
       await fixture.whenStable();
     },
+    /** Digita e sai do campo. */
+    preencher: async (rotulo: string, valor: string) => {
+      acoes.digitar(rotulo, valor);
+      acoes.sairDoCampo(rotulo);
+      await fixture.whenStable();
+    },
     /** Texto de cada elemento, com as partes dele separadas por " | ". */
     partes: (seletor: string) =>
       [...tela.querySelectorAll(seletor)].map((e) =>
@@ -135,6 +141,10 @@ function acoesNaTela(tela: HTMLElement, http: HttpTestingController, atualizar: 
       const input = campo(rotulo).querySelector('input')!;
       input.value = valor;
       input.dispatchEvent(new Event('input'));
+    },
+    sairDoCampo: (rotulo: string) => {
+      campo(rotulo).querySelector('input')!.dispatchEvent(new Event('change'));
+      atualizar();
     },
     escolher: (rotulo: string, opcao: string) => {
       const select = campo(rotulo).querySelector('select')!;
