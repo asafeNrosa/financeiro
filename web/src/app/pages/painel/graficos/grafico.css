@@ -29,6 +29,7 @@ article {
 .legenda button {
   display: flex;
   align-items: center;
+  min-height: var(--alvo);
   gap: 0.4rem;
   padding: 0.2rem 0.5rem;
   border: 1px solid var(--borda);

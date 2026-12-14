@@ -22,6 +22,8 @@
   --borda: #d5dde2;
   --texto: #22313a;
   --texto-suave: #55656f;
+  /* Altura mínima do que se toca: só muda nas telas menores (D-64). */
+  --alvo: auto;
 }
 
 *,
@@ -63,6 +65,7 @@ a {
 }
 
 .botao {
+  min-height: var(--alvo);
   padding: 0.5rem 1rem;
   border: 0;
   border-radius: 6px;
@@ -138,6 +141,7 @@ input,
 select {
   scroll-margin-top: 8rem;
   width: 100%;
+  min-height: var(--alvo);
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--texto-suave);
   border-radius: 6px;
@@ -229,4 +233,109 @@ a.botao.secundario:hover {
   color: var(--texto-do-alerta);
   font-weight: 600;
   white-space: nowrap;
+}
+
+/* Celular e tablet (D-64). */
+@media (max-width: 1023.98px) {
+  :root {
+    --alvo: 2.75rem;
+  }
+
+  a.botao {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  summary {
+    align-content: center;
+    min-height: var(--alvo);
+  }
+
+  /* Sombra na borda em que ainda há tabela para rolar. */
+  .tabela {
+    background:
+      linear-gradient(to right, var(--branco) 40%, transparent) 0 0 / 2.5rem 100% no-repeat local,
+      linear-gradient(to left, var(--branco) 40%, transparent) 100% 0 / 2.5rem 100% no-repeat local,
+      linear-gradient(to right, rgb(0 0 0 / 22%), transparent) 0 0 / 0.75rem 100% no-repeat scroll,
+      linear-gradient(to left, rgb(0 0 0 / 22%), transparent) 100% 0 / 0.75rem 100% no-repeat scroll,
+      var(--branco);
+  }
+
+  /* Cada linha da tabela vira um cartão, com o título da coluna (data-rotulo) acima do valor. */
+  .em-cartoes,
+  .em-cartoes table,
+  .em-cartoes tbody {
+    display: block;
+  }
+
+  .em-cartoes thead {
+    display: none;
+  }
+
+  .em-cartoes tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr));
+    gap: 0.5rem 0.75rem;
+    padding: 0.875rem;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .em-cartoes tr:last-child {
+    border-bottom: 0;
+  }
+
+  .em-cartoes th,
+  .em-cartoes td {
+    padding: 0;
+    border: 0;
+    overflow-wrap: anywhere;
+    text-align: left;
+  }
+
+  .em-cartoes [data-rotulo]::before {
+    display: block;
+    color: var(--texto-suave);
+    content: attr(data-rotulo);
+    font-size: 0.8rem;
+  }
+
+  /* Nome, ações, confirmação e aviso de lista vazia ocupam a linha toda. */
+  .em-cartoes tr > :not([data-rotulo]) {
+    grid-column: 1 / -1;
+  }
+
+  .em-cartoes td > a {
+    display: inline-flex;
+    align-items: center;
+    min-height: var(--alvo);
+  }
+
+  .em-cartoes .etiqueta {
+    margin-left: 0;
+  }
+
+  .em-cartoes td:empty {
+    display: none;
+  }
+
+  .em-cartoes.cartao {
+    padding: 0;
+    background: var(--branco);
+  }
+}
+
+/* Celular (D-64). */
+@media (max-width: 639.98px) {
+  body {
+    overflow-wrap: break-word;
+  }
+
+  .cartao {
+    padding: 0.875rem;
+  }
+
+  .tabela:not(.em-cartoes) th,
+  .tabela:not(.em-cartoes) td {
+    padding-inline: 0.5rem;
+  }
 }

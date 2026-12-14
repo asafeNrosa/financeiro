@@ -93,6 +93,11 @@ function acharDestino({ saidaId, vencimento, cartaoId, mesReferencia }: Alerta):
     .etiqueta {
       margin-left: 0;
     }
+
+    li a {
+      align-content: center;
+      min-height: var(--alvo);
+    }
   `,
 })
 export class QuadroDeAlertas {

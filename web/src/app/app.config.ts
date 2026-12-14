@@ -7,7 +7,7 @@ import {
   LOCALE_ID,
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
-import { provideRouter, withComponentInputBinding } from '@angular/router';
+import { provideRouter, withComponentInputBinding, withRouterConfig } from '@angular/router';
 import { routes } from './app.routes';
 
 registerLocaleData(localePt);
@@ -23,6 +23,11 @@ export const appConfig: ApplicationConfig = {
     provideBrowserGlobalErrorListeners(),
     ...formatoBrasileiro,
     provideHttpClient(),
-    provideRouter(routes, withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withComponentInputBinding(),
+      // "Voltar" recusado durante uma gravação não pode estragar o histórico (D-64).
+      withRouterConfig({ canceledNavigationResolution: 'computed' }),
+    ),
   ],
 };

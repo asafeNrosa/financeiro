@@ -57,7 +57,7 @@
 />
 
 @if (itens(); as cartoes) {
-  <div class="cartao tabela">
+  <div class="cartao tabela em-cartoes">
     <table>
       <thead>
         <tr>
@@ -72,12 +72,12 @@
         @for (cartao of cartoes; track cartao.id) {
           <tr>
             <th scope="row">{{ cartao.nome }}</th>
-            <td>{{ nomeDaPessoa(cartao.pessoa) }}</td>
+            <td data-rotulo="De quem é">{{ nomeDaPessoa(cartao.pessoa) }}</td>
             @if (cartao.diaFechamento && cartao.diaVencimento) {
-              <td>Dia {{ cartao.diaFechamento }}</td>
-              <td>Dia {{ cartao.diaVencimento }}</td>
+              <td data-rotulo="Fechamento">Dia {{ cartao.diaFechamento }}</td>
+              <td data-rotulo="Vencimento">Dia {{ cartao.diaVencimento }}</td>
             } @else {
-              <td colspan="2">Sem dias cadastrados</td>
+              <td colspan="2" data-rotulo="Fechamento e vencimento">Sem dias cadastrados</td>
             }
             <td>
               <button

@@ -1,8 +1,8 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { forkJoin } from 'rxjs';
 import { CadastrosApi, PESSOAS, nomeDaPessoa } from '../../core/cadastros-api';
 import { FORMAS_SEM_PESSOA } from '../../core/formas';
-import { MESES, lerAno } from '../../core/periodo';
+import { MESES, escreverPeriodo, lerAno } from '../../core/periodo';
 import { Campo } from '../../shared/campo';
 import { Opcoes } from '../lancar/lancamento';
 import { FiltrosDoPainel } from './filtros-do-painel';
@@ -17,6 +17,11 @@ function comEscolhido(opcoes: Opcao[], escolhido: number | null): Opcao[] {
   return escolhido === null || opcoes.some(({ valor }) => valor === escolhido)
     ? opcoes
     : [...opcoes, { valor: escolhido, nome: 'Não encontrado' }];
+}
+
+/** Nome do filtro escolhido; "…" enquanto a lista não chega ou se ela falhou. */
+function nomeDe(opcoes: readonly Opcao[], escolhido: number): string {
+  return opcoes.find(({ valor }) => valor === escolhido)?.nome ?? '…';
 }
 
 /** RF-16: filtros do painel. Cada mudança vai para o endereço, e é ele que dispara a consulta (D-60). */
@@ -41,6 +46,41 @@ function comEscolhido(opcoes: Opcao[], escolhido: number | null): Opcao[] {
       padding-left: 1.25rem;
       color: var(--texto-suave);
       font-size: 0.9rem;
+    }
+
+    .cabeca {
+      display: none;
+    }
+
+    /* No celular, os filtros abrem por um botão, e o resumo fica sempre à vista (D-64). */
+    @media (max-width: 639.98px) {
+      .cabeca {
+        display: grid;
+        gap: 0.5rem;
+      }
+
+      .cabeca button::after {
+        margin-left: 0.5rem;
+        content: '▾' / '';
+      }
+
+      .cabeca button[aria-expanded='true']::after {
+        content: '▴' / '';
+      }
+
+      .resumo {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+
+      .campos {
+        margin-top: 1rem;
+      }
+
+      .campos:not(.abertos),
+      ul:not(.abertos) {
+        display: none;
+      }
     }
   `,
 })
@@ -81,6 +121,33 @@ export class BarraDeFiltros {
     return FORMAS_SEM_PESSOA.filter(
       ({ valor, semDono }) => pessoa === null || !semDono || valor === forma,
     );
+  });
+
+  /** Só vale no celular: nas telas maiores os filtros estão sempre à vista (D-64). */
+  protected readonly abertos = signal(false);
+
+  /** O período e só os filtros diferentes de "todos". */
+  protected readonly resumo = computed(() => {
+    const { ano, mes, posicao, pessoa, categoriaId, forma, cartaoId } = this.filtros();
+    const partes = [mes === null ? `Ano inteiro de ${ano}` : escreverPeriodo({ ano, mes })];
+    if (posicao !== null) {
+      const nome = posicao === 'inicio' ? 'início do ano' : `fim de ${MESES[+posicao - 1]}`;
+      partes.push(`Posição: ${nome.toLowerCase()}`);
+    }
+    if (pessoa !== null) {
+      partes.push(`Responsável: ${nomeDaPessoa(pessoa)}`);
+    }
+    if (categoriaId !== null) {
+      partes.push(`Categoria: ${nomeDe(this.categorias(), categoriaId)}`);
+    }
+    if (forma !== null) {
+      partes.push(`Forma: ${nomeDe(this.formas(), forma)}`);
+    }
+    if (cartaoId !== null) {
+      partes.push(`Cartão: ${nomeDe(this.cartoes(), cartaoId)}`);
+    }
+    const texto = partes.join(' · ');
+    return texto[0].toUpperCase() + texto.slice(1);
   });
 
   constructor() {

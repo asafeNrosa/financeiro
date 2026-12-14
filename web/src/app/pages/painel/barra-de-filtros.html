@@ -1,5 +1,17 @@
 <section class="cartao" aria-label="Filtros">
-  <div class="campos">
+  <div class="cabeca">
+    <button
+      class="botao secundario"
+      type="button"
+      aria-controls="campos-dos-filtros ajuda-dos-filtros"
+      [attr.aria-expanded]="abertos()"
+      (click)="abertos.set(!abertos())"
+    >
+      Filtros
+    </button>
+    <p class="resumo">{{ resumo() }}</p>
+  </div>
+  <div class="campos" id="campos-dos-filtros" [class.abertos]="abertos()">
     <app-campo rotulo="Ano">
       <input
         inputmode="numeric"
@@ -85,7 +97,7 @@
       Tentar de novo
     </button>
   }
-  <ul>
+  <ul id="ajuda-dos-filtros" [class.abertos]="abertos()">
     <li>
       <strong>Mês</strong> muda os totais de entradas e de saídas. <strong>Posição</strong> muda os
       saldos e o Comprometido; em “Fim do período”, ela acompanha o mês.

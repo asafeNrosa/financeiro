@@ -111,7 +111,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | T-45 | Painel: os 7 gráficos com Chart.js e valores em reais | RF-17, H-12 | T-44, T-32 | Os 7 gráficos aparecem e mostram os dados da API | ✔ |
 | T-46 | Painel: detalhamento por item (gráfico e tabela com valor e %) | RF-17, H-13, CA-09 | T-44, T-33 | Filtrar Veículos mostra Mecânica carro com R$ 788,50 em janeiro, com os dados do CA-09 | ✔ |
 | T-47 | Telas de "Virar o ano" e de importação da planilha | RF-20, RF-21 | T-40, T-36, T-38 | Importar a planilha de exemplo pela tela mostra o relatório | ✔ |
-| T-48 | Layout responsivo para celular | seção 8 da spec | T-42, T-44 | As telas de lançamento e do painel funcionam em 390 px de largura | ☐ |
+| T-48 | Layout responsivo para celular | seção 8 da spec | T-42, T-44 | As telas de lançamento e do painel funcionam em 390 px de largura | ✔ |
 
 ## Fase 9 — Fechamento
 

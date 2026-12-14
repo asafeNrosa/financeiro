@@ -2,12 +2,15 @@ import {
   BarController,
   BarElement,
   CategoryScale,
+  CategoryScaleOptions,
   Chart,
   ChartConfiguration,
   LineController,
   LineElement,
   LinearScale,
+  LinearScaleOptions,
   PointElement,
+  Scale,
   Tooltip,
 } from 'chart.js';
 import { escreverPercentual, escreverReais } from '../../../core/numeros';
@@ -45,6 +48,14 @@ export function abreviarReais(valor: number): string {
 
 /** "jan", "fev"... */
 export const MESES_CURTOS = MESES.map((nome) => nome.slice(0, 3).toLowerCase());
+
+/** Abaixo disso, em px, o desenho é o do celular (D-64). */
+const LARGURA_ESTREITA = 480;
+
+/** No celular, o rótulo que não cabe é pulado, e não girado: a dica e a tabela têm todos. */
+const semGirar = ({ chart, options }: Scale<CategoryScaleOptions | LinearScaleOptions>) => {
+  options.ticks.maxRotation = chart.width < LARGURA_ESTREITA ? 0 : 50;
+};
 
 const TRACOS = [[], [8, 4], [2, 3]];
 
@@ -102,7 +113,12 @@ export function configurar(
       // A dica traz o mês inteiro, sem precisar acertar a marca.
       interaction: { mode: 'index', intersect: false },
       scales: {
-        x: { stacked: empilhado, grid: { display: false }, ticks: { color: texto } },
+        x: {
+          stacked: empilhado,
+          grid: { display: false },
+          ticks: { color: texto },
+          beforeCalculateLabelRotation: semGirar,
+        },
         y: {
           stacked: empilhado,
           beginAtZero: true,
@@ -134,9 +150,20 @@ export function configurar(
 }
 
 const LETRAS_NO_EIXO = 24;
+const LETRAS_NO_CELULAR = 14;
 
-const encurtar = (nome: string) =>
-  nome.length > LETRAS_NO_EIXO ? `${nome.slice(0, LETRAS_NO_EIXO - 1).trimEnd()}…` : nome;
+const encurtar = (nome: string, letras = LETRAS_NO_EIXO) =>
+  nome.length > letras ? `${nome.slice(0, letras - 1).trimEnd()}…` : nome;
+
+/** Os nomes do eixo no celular, para sobrar largura para as barras (D-64). */
+export function encurtarRotulo(rotulo: string | string[], largura: number): string | string[] {
+  if (largura >= LARGURA_ESTREITA) {
+    return rotulo;
+  }
+  return Array.isArray(rotulo)
+    ? rotulo.map((linha) => encurtar(linha, LETRAS_NO_CELULAR))
+    : encurtar(rotulo, LETRAS_NO_CELULAR);
+}
 
 /** "Demais itens" não tem categoria: diz quantos itens soma (RN-15, D-62). */
 export function escreverAgrupados(quantidade: number): string {
@@ -180,6 +207,7 @@ export function configurarItens(
       interaction: { mode: 'index', axis: 'y', intersect: false },
       scales: {
         x: {
+          beforeCalculateLabelRotation: semGirar,
           beginAtZero: true,
           border: { display: false },
           grid: { color: lerCor('--borda') },
@@ -190,7 +218,16 @@ export function configurarItens(
           },
         },
         // Todos os nomes aparecem: quem cresce é a altura.
-        y: { grid: { display: false }, ticks: { color: texto, autoSkip: false } },
+        y: {
+          grid: { display: false },
+          ticks: {
+            color: texto,
+            autoSkip: false,
+            callback(valor) {
+              return encurtarRotulo(this.getLabelForValue(Number(valor)), this.chart.width);
+            },
+          },
+        },
       },
       plugins: {
         tooltip: {

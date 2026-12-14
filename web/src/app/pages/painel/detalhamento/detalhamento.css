@@ -53,3 +53,37 @@ th,
 td {
   padding-inline: 0.5rem;
 }
+
+/* No celular, a categoria vai para baixo da descrição, para o valor e o % caberem sem rolar (D-64). */
+@media (max-width: 639.98px) {
+  table,
+  thead,
+  tbody,
+  caption {
+    display: block;
+  }
+
+  tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6.5rem 3.75rem;
+    align-items: center;
+    padding: 0.5rem 0;
+    border-bottom: 1px solid var(--borda);
+  }
+
+  .tabela th,
+  .tabela td {
+    padding: 0;
+    border: 0;
+  }
+
+  th:nth-child(2),
+  td:nth-child(2) {
+    grid-area: 2 / 1;
+    color: var(--texto-suave);
+  }
+
+  .numero {
+    grid-row: 1 / 3;
+  }
+}

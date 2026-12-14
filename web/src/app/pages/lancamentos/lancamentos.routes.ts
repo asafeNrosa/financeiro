@@ -9,6 +9,9 @@ export const lancamentosRoutes: Routes = [
   {
     path: '',
     component: Lancamentos,
+    canDeactivate: [(tela: Lancamentos) => tela.podeSair()],
+    // Trocar de mês ou de aba também é sair (D-64).
+    runGuardsAndResolvers: 'always',
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'saidas' },
       { path: 'saidas', title: 'Saídas do mês · Financeiro', component: Saidas },

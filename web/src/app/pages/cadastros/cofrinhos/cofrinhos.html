@@ -67,7 +67,7 @@
 />
 
 @if (itens(); as cofrinhos) {
-  <div class="cartao tabela">
+  <div class="cartao tabela em-cartoes">
     <table>
       <thead>
         <tr>
@@ -90,9 +90,11 @@
                 <br /><small>{{ cofrinho.objetivo }}</small>
               }
             </th>
-            <td>{{ nomeDoTitular(cofrinho.titular) }}</td>
-            <td class="numero">{{ cofrinho.saldoInicial | currency }}</td>
-            <td class="numero">{{ cofrinho.meta | currency }}</td>
+            <td data-rotulo="Titular">{{ nomeDoTitular(cofrinho.titular) }}</td>
+            <td class="numero" data-rotulo="Saldo inicial">
+              {{ cofrinho.saldoInicial | currency }}
+            </td>
+            <td class="numero" data-rotulo="Meta">{{ cofrinho.meta | currency }}</td>
             <td>
               <div class="acoes">
                 <button

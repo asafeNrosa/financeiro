@@ -239,4 +239,32 @@ describe('Painel', () => {
     tela.responder('GET', '/api/cartoes', CARTOES);
     expect(tela.opcoes('Categoria')).toContain('Veículos');
   });
+
+  it('T48_Filtros_ComecamRecolhidos_EMudarUmDelesNaoFecha', async () => {
+    const tela = await abrir();
+    const situacao = () => [
+      tela.botao('Filtros')!.getAttribute('aria-expanded'),
+      tela.classes('.campos', 'Ano').includes('abertos'),
+    ];
+    expect(situacao()).toEqual(['false', false]);
+
+    tela.clicar('Filtros');
+    await tela.filtrar('Responsável', 'Ari');
+    expect(situacao()).toEqual(['true', true]);
+    tela.clicar('Filtros');
+    expect(situacao()).toEqual(['false', false]);
+  });
+
+  it.each([
+    [JANEIRO, 'Janeiro de 2027'],
+    ['ano=2027&posicao=inicio', 'Ano inteiro de 2027 · Posição: início do ano'],
+    [
+      `${JANEIRO}&posicao=3&pessoa=1&categoriaId=2&forma=3&cartaoId=7`,
+      'Janeiro de 2027 · Posição: fim de março · Responsável: Ari · Categoria: Veículos · Forma: Crédito · Cartão: Nubank (Ari)',
+    ],
+  ])('T48_ResumoDosFiltros_SoTrazOsAtivos_%s', async (consulta, esperado) => {
+    await abrir(consulta);
+
+    expect(document.querySelector('.resumo')!.textContent).toBe(esperado);
+  });
 });

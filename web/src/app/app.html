@@ -1,6 +1,18 @@
-<header>
-  <a class="marca" routerLink="/">Financeiro <small>Ari &amp; Asafe</small></a>
-  <nav aria-label="Menu principal">
+<header (focusout)="aoPerderOFoco($event)" #cabecalho>
+  <a class="marca" routerLink="/" (click)="fecharMenu()"
+    >Financeiro <small>Ari &amp; Asafe</small></a
+  >
+  <button
+    class="abrir"
+    type="button"
+    aria-controls="menu"
+    [attr.aria-expanded]="menuAberto()"
+    (click)="menuAberto.set(!menuAberto())"
+    #botaoDoMenu
+  >
+    Menu
+  </button>
+  <nav id="menu" aria-label="Menu principal" [class.aberto]="menuAberto()">
     <ul>
       @for (item of menu; track item.rota) {
         <li>
@@ -9,6 +21,7 @@
             routerLinkActive="ativo"
             [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
             ariaCurrentWhenActive="page"
+            (click)="fecharMenu()"
             >{{ item.texto }}</a
           >
         </li>

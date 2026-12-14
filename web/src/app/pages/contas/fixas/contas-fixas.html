@@ -12,7 +12,7 @@
 />
 
 @if (itens(); as lista) {
-  <div class="cartao tabela">
+  <div class="cartao tabela em-cartoes">
     <table>
       <thead>
         <tr>
@@ -28,16 +28,16 @@
         @for (conta of lista; track conta.id) {
           @let alerta = alertas.daConta(conta.id);
           <tr [class]="alerta?.tipo">
-            <td>{{ escreverData(conta.vence) }}</td>
-            <td>
+            <td data-rotulo="Vencimento">{{ escreverData(conta.vence) }}</td>
+            <td data-rotulo="Descrição">
               {{ conta.descricao }}
               @if (conta.numeroParcela) {
                 <span class="etiqueta">Parcela {{ conta.numeroParcela }}</span>
               }
             </td>
-            <td>{{ conta.nomeDaForma }}</td>
-            <td class="numero">{{ escreverReais(conta.valor) }}</td>
-            <td>
+            <td data-rotulo="Forma">{{ conta.nomeDaForma }}</td>
+            <td class="numero" data-rotulo="Valor">{{ escreverReais(conta.valor) }}</td>
+            <td data-rotulo="Situação">
               @if (conta.forma === FORMA.credito) {
                 @if (conta.fatura) {
                   <a routerLink="/contas/faturas" [queryParams]="conta.fatura"

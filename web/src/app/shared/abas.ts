@@ -33,6 +33,7 @@ export interface Aba {
     }
 
     a {
+      min-height: var(--alvo);
       padding: 0.5rem 1rem;
       border-bottom: 3px solid transparent;
       text-decoration: none;
@@ -42,6 +43,12 @@ export interface Aba {
       border-bottom-color: var(--azul-medio);
       color: var(--azul-petroleo);
       font-weight: 600;
+    }
+
+    @media (max-width: 639.98px) {
+      a {
+        padding-inline: 0.6rem;
+      }
     }
   `,
 })

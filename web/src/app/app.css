@@ -33,6 +33,10 @@ ul {
   list-style: none;
 }
 
+.abrir {
+  display: none;
+}
+
 li a {
   display: block;
   padding: 0.6rem 0.75rem;
@@ -50,7 +54,7 @@ li a.ativo {
   font-weight: 600;
 }
 
-header a:focus-visible {
+header :focus-visible {
   outline-color: var(--branco);
 }
 
@@ -58,4 +62,82 @@ main {
   width: 100%;
   max-width: 72rem;
   padding: 2rem;
+}
+
+/* Celular e tablet: o menu abre por um botão, por cima do conteúdo (D-64). */
+@media (max-width: 1023.98px) {
+  :host {
+    display: block;
+  }
+
+  header {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.5rem 1rem;
+  }
+
+  .marca {
+    padding: 0;
+    font-size: 1.2rem;
+  }
+
+  .marca small {
+    font-size: 0.8rem;
+  }
+
+  .abrir {
+    display: block;
+    min-height: var(--alvo);
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--branco);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--branco);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  .abrir::before {
+    margin-right: 0.5rem;
+    content: '☰' / '';
+  }
+
+  .abrir[aria-expanded='true']::before {
+    content: '✕' / '';
+  }
+
+  nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    left: 0;
+    display: none;
+    padding: 0.5rem 1rem 1rem;
+    border-top: 1px solid rgb(255 255 255 / 25%);
+    background: var(--azul-petroleo);
+    box-shadow: 0 8px 16px rgb(0 0 0 / 25%);
+  }
+
+  nav.aberto {
+    display: block;
+  }
+
+  li a {
+    align-content: center;
+    min-height: var(--alvo);
+  }
+
+  main {
+    padding: 1.5rem;
+  }
+}
+
+@media (max-width: 639.98px) {
+  main {
+    padding: 1rem;
+  }
 }

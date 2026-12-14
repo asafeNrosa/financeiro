@@ -1,7 +1,7 @@
 import { MESES } from '../../../core/periodo';
 import { abrirPagina, erro404, erro422 } from '../../../testing';
 import { SERIES, SERIES_ZERADAS } from '../dados-de-teste';
-import { Desenhista, MESES_CURTOS, abreviarReais, configurar } from './desenho';
+import { Desenhista, MESES_CURTOS, abreviarReais, configurar, encurtarRotulo } from './desenho';
 import { DadosDoGrafico, montarGraficos } from './montagem';
 
 const reais = (texto: string) => texto.replace(/\s/g, ' ');
@@ -106,6 +106,24 @@ describe('Configuração do Chart.js', () => {
     const entradas = opcoes('Entradas e saídas');
     expect(entradas.scales.y.stacked).toBe(false);
     expect(entradas.plugins.tooltip.filter({ raw: 0 })).toBe(true);
+  });
+
+  it.each([
+    [330, 0],
+    [700, 50],
+  ])('T48_MesesNoEixo_ComDesenhoDe%iPx_GiramNoMaximo%iGraus', (width, esperado) => {
+    const escala = { chart: { width }, options: { ticks: { maxRotation: 50 } } };
+    opcoes('Entradas e saídas').scales.x.beforeCalculateLabelRotation(escala);
+
+    expect(escala.options.ticks.maxRotation).toBe(esperado);
+  });
+
+  it('T48_NomesDoDetalhamento_SaoCortadosSoNoDesenhoEstreito', () => {
+    const rotulo = ['Revisão dos 40 mil', 'Veículos'];
+
+    expect(encurtarRotulo(rotulo, 330)).toEqual(['Revisão dos 4…', 'Veículos']);
+    expect(encurtarRotulo('Mecânica carro', 330)).toBe('Mecânica carro');
+    expect(encurtarRotulo(rotulo, 700)).toEqual(rotulo);
   });
 
   it('T45_NegativosVaoParaODesenho', () => {

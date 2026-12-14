@@ -54,6 +54,8 @@ export abstract class Lancamento<T> {
   protected readonly editando = computed(() => !!this.original());
 
   protected abstract readonly envio: Envio;
+  /** Para a lista não deixar sair antes da resposta (D-64). */
+  readonly gravando = computed(() => this.envio.enviando());
   protected readonly confirmacao = signal('');
 
   constructor() {

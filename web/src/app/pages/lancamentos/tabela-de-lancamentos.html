@@ -1,4 +1,4 @@
-<div class="cartao tabela">
+<div class="cartao tabela em-cartoes">
   <table>
     <thead>
       <tr>
@@ -12,7 +12,7 @@
       @for (item of itens(); track item.id) {
         <tr>
           @for (coluna of colunas(); track coluna.titulo) {
-            <td [class.numero]="coluna.numero">
+            <td [class.numero]="coluna.numero" [attr.data-rotulo]="coluna.titulo">
               {{ coluna.valor(item) || '—' }}
               @if (coluna.etiqueta?.(item); as etiqueta) {
                 <span class="etiqueta">{{ etiqueta }}</span>

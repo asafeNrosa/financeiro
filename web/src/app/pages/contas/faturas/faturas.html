@@ -83,7 +83,7 @@
         }
       </section>
 
-      <div class="cartao tabela">
+      <div class="cartao tabela em-cartoes">
         <table>
           <thead>
             <tr>
@@ -96,8 +96,8 @@
           <tbody>
             @for (compra of fatura.compras; track compra.id) {
               <tr>
-                <td>{{ escreverData(compra.data) }}</td>
-                <td>
+                <td data-rotulo="Data">{{ escreverData(compra.data) }}</td>
+                <td data-rotulo="Descrição">
                   {{ compra.descricao }}
                   @if (compra.numeroParcela) {
                     <span class="etiqueta">Parcela {{ compra.numeroParcela }}</span>
@@ -105,8 +105,8 @@
                     <span class="etiqueta">Recorrente</span>
                   }
                 </td>
-                <td>{{ nomeDaCategoria(compra.categoriaId) }}</td>
-                <td class="numero">{{ escreverReais(compra.valor) }}</td>
+                <td data-rotulo="Categoria">{{ nomeDaCategoria(compra.categoriaId) }}</td>
+                <td class="numero" data-rotulo="Valor">{{ escreverReais(compra.valor) }}</td>
               </tr>
             }
           </tbody>
