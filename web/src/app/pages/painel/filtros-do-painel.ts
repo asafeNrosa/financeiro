@@ -3,7 +3,12 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, ParamMap, Router } from '@angular/router';
 import { PESSOAS } from '../../core/cadastros-api';
 import { FORMAS_SEM_PESSOA } from '../../core/formas';
-import { Filtros, FiltrosDasSeries, parametros } from '../../core/painel-api';
+import {
+  Filtros,
+  FiltrosDasSeries,
+  FiltrosDoDetalhamento,
+  parametros,
+} from '../../core/painel-api';
 import { lerAno, lerPeriodo } from '../../core/periodo';
 
 /**
@@ -24,6 +29,15 @@ export class FiltrosDoPainel {
     () => {
       const { ano, pessoa, categoriaId, forma, cartaoId } = this.filtros();
       return { ano, pessoa, categoriaId, forma, cartaoId };
+    },
+    { equal: iguais },
+  );
+
+  /** Os do detalhamento: mudar só a posição não avisa (D-45, D-62). */
+  readonly filtrosDoPeriodo = computed<FiltrosDoDetalhamento>(
+    () => {
+      const { ano, mes, pessoa, categoriaId, forma, cartaoId } = this.filtros();
+      return { ano, mes, pessoa, categoriaId, forma, cartaoId };
     },
     { equal: iguais },
   );

@@ -41,3 +41,14 @@ const formatoDeReais = new Intl.NumberFormat('pt-BR', { style: 'currency', curre
 export function escreverReais(valor: number): string {
   return formatoDeReais.format(valor);
 }
+
+const formatoDePercentual = new Intl.NumberFormat('pt-BR', {
+  style: 'percent',
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2,
+});
+
+/** Fração da API (0,25) como 25,00%. */
+export function escreverPercentual(fracao: number): string {
+  return formatoDePercentual.format(fracao);
+}

@@ -1,0 +1,85 @@
+<section class="cartao" aria-labelledby="titulo-detalhamento">
+  <h2 id="titulo-detalhamento">Detalhamento por item de {{ periodo() }}</h2>
+  <ul class="ajuda">
+    <li>
+      Saídas de mesma descrição e mesma categoria são somadas em um item. Compra no crédito conta no
+      mês da compra.
+    </li>
+    <li>
+      @if (semCategoria()) {
+        Com mais de 14 itens, aparecem os 14 maiores, e os outros são somados em “Demais itens”.
+        Para ver todos, filtre por uma categoria.
+      } @else {
+        Com a categoria filtrada, todos os itens aparecem, sem “Demais itens”.
+      }
+    </li>
+    <li>
+      O % é sobre o Total de saídas com os mesmos filtros. A posição dos saldos não muda esta parte.
+    </li>
+  </ul>
+
+  @if (erro()) {
+    <p class="aviso erro" role="alert">O detalhamento não carregou. {{ erro() }}</p>
+    <button
+      class="botao"
+      type="button"
+      aria-label="Tentar de novo o detalhamento"
+      (click)="carregar()"
+    >
+      Tentar de novo
+    </button>
+  } @else if (itens(); as lista) {
+    @if (lista.length === 0) {
+      <p class="vazio">{{ anoInteiro() ? 'Sem itens no ano.' : 'Sem itens no mês.' }}</p>
+    } @else {
+      <div class="partes">
+        <div class="area" [style.height.rem]="lista.length * (semCategoria() ? 2.75 : 2.25) + 2.5">
+          <canvas
+            role="img"
+            [attr.aria-label]="
+              'Detalhamento por item: gráfico de barras horizontais de ' +
+              periodo() +
+              '. Os mesmos itens e valores estão na tabela a seguir.'
+            "
+            #canvas
+          ></canvas>
+        </div>
+        <div class="tabela">
+          <table>
+            <caption>
+              Itens de
+              {{
+                periodo()
+              }}
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Descrição</th>
+                <th scope="col">Categoria</th>
+                <th scope="col" class="numero">Valor</th>
+                <th scope="col" class="numero">%</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of lista; track $index) {
+                <tr>
+                  <th scope="row">
+                    {{ item.descricao }}
+                    @if (item.itensAgrupados !== null) {
+                      <span class="etiqueta">{{ escreverAgrupados(item.itensAgrupados) }}</span>
+                    }
+                  </th>
+                  <td>{{ item.categoria ?? '—' }}</td>
+                  <td class="numero">{{ escreverReais(item.valor) }}</td>
+                  <td class="numero">{{ escreverPercentual(item.percentual) }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  } @else {
+    <p role="status">Carregando o detalhamento…</p>
+  }
+</section>

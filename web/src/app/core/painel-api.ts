@@ -47,8 +47,26 @@ export interface Series {
 /** Filtros das séries, que cobrem sempre o ano inteiro (D-44). */
 export type FiltrosDasSeries = Omit<Filtros, 'mes' | 'posicao'>;
 
+/** Um item do detalhamento, com o valor e o percentual calculados pela API (RN-15, D-45). */
+export interface ItemDoDetalhamento {
+  descricao: string;
+  /** Nulas em "Demais itens". */
+  categoriaId: number | null;
+  categoria: string | null;
+  valor: number;
+  /** Fração do Total de saídas com os mesmos filtros: 0,25 é 25%. */
+  percentual: number;
+  /** Quantos itens "Demais itens" soma; nulo nos outros. */
+  itensAgrupados: number | null;
+}
+
+/** Filtros do detalhamento, que não depende da posição dos saldos (D-45). */
+export type FiltrosDoDetalhamento = Omit<Filtros, 'posicao'>;
+
 /** Só os filtros escolhidos, para a consulta e para o endereço da tela. */
-export function parametros(filtros: Filtros | FiltrosDasSeries): Record<string, string | number> {
+export function parametros(
+  filtros: Filtros | FiltrosDasSeries | FiltrosDoDetalhamento,
+): Record<string, string | number> {
   return Object.fromEntries(Object.entries(filtros).filter(([, valor]) => valor !== null));
 }
 
@@ -63,5 +81,11 @@ export class PainelApi {
 
   obterSeries(filtros: FiltrosDasSeries): Observable<Series> {
     return this.http.get<Series>('/api/painel/series', { params: parametros(filtros) });
+  }
+
+  obterDetalhamento(filtros: FiltrosDoDetalhamento): Observable<ItemDoDetalhamento[]> {
+    return this.http.get<ItemDoDetalhamento[]>('/api/painel/detalhamento', {
+      params: parametros(filtros),
+    });
   }
 }

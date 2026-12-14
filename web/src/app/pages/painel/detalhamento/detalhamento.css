@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+.ajuda {
+  margin: 0 0 1rem;
+  padding-left: 1.25rem;
+  color: var(--texto-suave);
+  font-size: 0.9rem;
+}
+
+.vazio {
+  margin: 0;
+  padding: 3rem 0;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.partes {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(26rem, 100%), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+}
+
+/* O Chart.js acompanha o tamanho desta caixa. */
+.area {
+  position: relative;
+  min-width: 0;
+}
+
+caption {
+  padding: 0 0 0.5rem;
+  text-align: left;
+}
+
+.tabela {
+  min-width: 0;
+  font-size: 0.9rem;
+}
+
+tbody th {
+  overflow-wrap: break-word;
+}
+
+.etiqueta {
+  display: inline-block;
+  margin-left: 0;
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding-inline: 0.5rem;
+}

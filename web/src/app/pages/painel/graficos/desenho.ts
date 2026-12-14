@@ -10,7 +10,8 @@ import {
   PointElement,
   Tooltip,
 } from 'chart.js';
-import { escreverReais } from '../../../core/numeros';
+import { escreverPercentual, escreverReais } from '../../../core/numeros';
+import { ItemDoDetalhamento } from '../../../core/painel-api';
 import { MESES } from '../../../core/periodo';
 import { DadosDoGrafico, Serie } from './montagem';
 
@@ -132,6 +133,84 @@ export function configurar(
   };
 }
 
+const LETRAS_NO_EIXO = 24;
+
+const encurtar = (nome: string) =>
+  nome.length > LETRAS_NO_EIXO ? `${nome.slice(0, LETRAS_NO_EIXO - 1).trimEnd()}…` : nome;
+
+/** "Demais itens" não tem categoria: diz quantos itens soma (RN-15, D-62). */
+export function escreverAgrupados(quantidade: number): string {
+  return quantidade === 1 ? '1 item somado' : `${quantidade} itens somados`;
+}
+
+const categoriaOuAgrupados = ({ categoria, itensAgrupados }: ItemDoDetalhamento) =>
+  itensAgrupados === null ? (categoria ?? '') : escreverAgrupados(itensAgrupados);
+
+/** Barras horizontais do detalhamento, na ordem da API (D-62). Também não desenha nada. */
+export function configurarItens(
+  itens: readonly ItemDoDetalhamento[],
+  comCategoria: boolean,
+  lerCor: (variavel: string) => string,
+): ChartConfiguration<'bar', number[], string | string[]> {
+  const texto = lerCor('--texto-suave');
+  return {
+    type: 'bar',
+    data: {
+      labels: itens.map((item) =>
+        comCategoria
+          ? [encurtar(item.descricao), encurtar(categoriaOuAgrupados(item))]
+          : encurtar(item.descricao),
+      ),
+      datasets: [
+        {
+          data: itens.map(({ valor }) => valor),
+          backgroundColor: itens.map(({ itensAgrupados }) =>
+            lerCor(itensAgrupados === null ? '--serie-1' : '--serie-neutra'),
+          ),
+          maxBarThickness: 24,
+          borderRadius: { topRight: 4, bottomRight: 4 },
+        },
+      ],
+    },
+    options: {
+      indexAxis: 'y',
+      animation: false,
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', axis: 'y', intersect: false },
+      scales: {
+        x: {
+          beginAtZero: true,
+          border: { display: false },
+          grid: { color: lerCor('--borda') },
+          ticks: {
+            color: texto,
+            maxTicksLimit: 6,
+            callback: (valor) => abreviarReais(Number(valor)),
+          },
+        },
+        // Todos os nomes aparecem: quem cresce é a altura.
+        y: { grid: { display: false }, ticks: { color: texto, autoSkip: false } },
+      },
+      plugins: {
+        tooltip: {
+          displayColors: false,
+          callbacks: {
+            title: ([ponto]) => (ponto ? itens[ponto.dataIndex].descricao : ''),
+            label: ({ dataIndex }) => {
+              const item = itens[dataIndex];
+              return [
+                categoriaOuAgrupados(item),
+                `${escreverReais(item.valor)} (${escreverPercentual(item.percentual)})`,
+              ];
+            },
+          },
+        },
+      },
+    },
+  };
+}
+
 /** Desenha no canvas. Quem chama destrói o que recebe (D-61). */
 export class Desenhista {
   static desenhar(canvas: HTMLCanvasElement, dados: DadosDoGrafico): Chart {
@@ -139,6 +218,18 @@ export class Desenhista {
     return new Chart(
       canvas,
       configurar(dados, (variavel) => estilo.getPropertyValue(variavel).trim(), listrar),
+    ) as Chart;
+  }
+
+  static desenharItens(
+    canvas: HTMLCanvasElement,
+    itens: readonly ItemDoDetalhamento[],
+    comCategoria: boolean,
+  ): Chart {
+    const estilo = getComputedStyle(canvas);
+    return new Chart(
+      canvas,
+      configurarItens(itens, comCategoria, (variavel) => estilo.getPropertyValue(variavel).trim()),
     ) as Chart;
   }
 }
