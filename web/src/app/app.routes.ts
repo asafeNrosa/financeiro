@@ -1,0 +1,24 @@
+import { Route, Routes } from '@angular/router';
+import { Inicio } from './pages/inicio/inicio';
+
+/** Tela que ainda não existe; cada tarefa da Fase 8 troca a sua pela tela real (D-54). */
+function emConstrucao(path: string, titulo: string): Route {
+  return {
+    path,
+    title: `${titulo} · Financeiro`,
+    data: { titulo },
+    loadComponent: () =>
+      import('./pages/em-construcao/em-construcao').then((arquivo) => arquivo.EmConstrucao),
+  };
+}
+
+export const routes: Routes = [
+  { path: '', pathMatch: 'full', title: 'Início · Financeiro', component: Inicio },
+  emConstrucao('painel', 'Painel'),
+  emConstrucao('lancar', 'Lançar'),
+  emConstrucao('contas', 'Contas e faturas'),
+  emConstrucao('cadastros', 'Cadastros'),
+  emConstrucao('virar-ano', 'Virar o ano'),
+  emConstrucao('importar', 'Importar planilha'),
+  { path: '**', redirectTo: '' },
+];

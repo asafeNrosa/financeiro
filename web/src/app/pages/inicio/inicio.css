@@ -1,0 +1,16 @@
+.cartao {
+  max-width: 32rem;
+}
+
+.situacao {
+  margin: 0;
+}
+
+.situacao.no-ar {
+  color: var(--verde);
+  font-weight: 600;
+}
+
+.botao {
+  margin-top: 1rem;
+}

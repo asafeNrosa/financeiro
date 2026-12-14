@@ -1,0 +1,62 @@
+/* Identidade visual (D-54). Os componentes usam as variáveis, nunca a cor direta. */
+:root {
+  --azul-petroleo: #0f4c5c;
+  --azul-medio: #2a6f97;
+  --verde: #2e7d4f;
+  --cinza-claro: #f1f4f6;
+  --branco: #ffffff;
+  --borda: #d5dde2;
+  --texto: #22313a;
+  --texto-suave: #55656f;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--cinza-claro);
+  color: var(--texto);
+  font-family: system-ui, 'Segoe UI', Roboto, Ubuntu, sans-serif;
+  line-height: 1.5;
+}
+
+h1,
+h2 {
+  margin: 0 0 0.5rem;
+  color: var(--azul-petroleo);
+  line-height: 1.2;
+}
+
+a {
+  color: var(--azul-medio);
+}
+
+:focus-visible {
+  outline: 3px solid var(--azul-medio);
+  outline-offset: 2px;
+}
+
+.cartao {
+  padding: 1.25rem;
+  border: 1px solid var(--borda);
+  border-radius: 8px;
+  background: var(--branco);
+}
+
+.botao {
+  padding: 0.5rem 1rem;
+  border: 0;
+  border-radius: 6px;
+  background: var(--azul-medio);
+  color: var(--branco);
+  font: inherit;
+  cursor: pointer;
+}
+
+.botao:hover {
+  background: var(--azul-petroleo);
+}

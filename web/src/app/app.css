@@ -1,0 +1,61 @@
+:host {
+  display: grid;
+  grid-template-columns: 15rem minmax(0, 1fr);
+  min-height: 100vh;
+}
+
+header {
+  padding: 1.5rem 0.75rem;
+  background: var(--azul-petroleo);
+}
+
+.marca {
+  display: block;
+  padding: 0 0.75rem 1.5rem;
+  color: var(--branco);
+  font-size: 1.4rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.marca small {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 400;
+}
+
+ul {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+li a {
+  display: block;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  color: var(--branco);
+  text-decoration: none;
+}
+
+li a:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+li a.ativo {
+  background: var(--azul-medio);
+  font-weight: 600;
+}
+
+header a:focus-visible {
+  outline-color: var(--branco);
+}
+
+main {
+  width: 100%;
+  max-width: 72rem;
+  padding: 2rem;
+}

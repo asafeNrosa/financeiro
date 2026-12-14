@@ -102,7 +102,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-40 | Criar o projeto Angular com layout, menu e identidade visual (azul petróleo, azul médio, verde e cinza claro) | D-18, C-03 | T-03 | `ng build` passa; a tela inicial abre e chama `/api/saude` | ☐ |
+| T-40 | Criar o projeto Angular com layout, menu e identidade visual (azul petróleo, azul médio, verde e cinza claro) | D-18, C-03 | T-03 | `ng build` passa; a tela inicial abre e chama `/api/saude` | ✔ |
 | T-41 | Telas de cadastros: categorias, cofrinhos, cartões e saldo inicial | RF-01, RF-03, RF-04, RF-05 | T-40, T-18 a T-21 | Cadastrar e editar um cartão com fechamento e vencimento pela tela | ☐ |
 | T-42 | Tela de lançamento rápido: saída, entrada, depósito e transferência, mostrando erros 400 e 422 em português | RF-06 a RF-11, H-02 | T-40, T-22 a T-28 | Lançar uma saída pela tela em menos de 30 segundos; saldo negativo mostra a mensagem do servidor | ☐ |
 | T-43 | Tela de contas fixas e faturas, com alerta vermelho e amarelo e botão "marcar como paga" | RF-08, RF-18, RF-19, RN-17 | T-42, T-26, T-29, T-34 | Conta vencida aparece em vermelho; ao pagar, o alerta some | ☐ |

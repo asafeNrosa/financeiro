@@ -1,0 +1,22 @@
+<header>
+  <a class="marca" routerLink="/">Financeiro <small>Ari &amp; Asafe</small></a>
+  <nav aria-label="Menu principal">
+    <ul>
+      @for (item of menu; track item.rota) {
+        <li>
+          <a
+            [routerLink]="item.rota"
+            routerLinkActive="ativo"
+            [routerLinkActiveOptions]="{ exact: item.rota === '/' }"
+            ariaCurrentWhenActive="page"
+            >{{ item.texto }}</a
+          >
+        </li>
+      }
+    </ul>
+  </nav>
+</header>
+
+<main>
+  <router-outlet />
+</main>

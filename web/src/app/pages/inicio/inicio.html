@@ -1,0 +1,22 @@
+<h1>Início</h1>
+<p>As finanças da Ari e do Asafe em um só lugar.</p>
+
+<section class="cartao" aria-labelledby="titulo-servidor">
+  <h2 id="titulo-servidor">Servidor</h2>
+  <p class="situacao" role="status" [class.no-ar]="servidor() === 'no-ar'">
+    @switch (servidor()) {
+      @case ('consultando') {
+        Consultando o servidor…
+      }
+      @case ('no-ar') {
+        Servidor no ar.
+      }
+      @case ('fora-do-ar') {
+        O servidor não respondeu. Confira se a API está rodando e tente de novo.
+      }
+    }
+  </p>
+  @if (servidor() === 'fora-do-ar') {
+    <button class="botao" type="button" (click)="consultarServidor()">Tentar de novo</button>
+  }
+</section>
