@@ -2,8 +2,10 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { formatoBrasileiro } from './app.config';
+import { routes } from './app.routes';
 
 /** Abre uma tela com a API simulada e devolve o que os testes usam para agir como a pessoa. */
 export function abrirTela<T>(componente: Type<T>, entradas: Record<string, unknown> = {}) {
@@ -24,6 +26,62 @@ export function abrirTela<T>(componente: Type<T>, entradas: Record<string, unkno
   document.body.appendChild(tela); // sem isso, o foco não funciona
   fixture.detectChanges();
 
+  return {
+    ...acoesNaTela(tela, http, () => fixture.detectChanges()),
+    /** Troca uma entrada do componente, como o mês que vem do endereço. */
+    mudar: (nome: string, valor: unknown) => {
+      fixture.componentRef.setInput(nome, valor);
+      fixture.detectChanges();
+    },
+  };
+}
+
+/** Abre um endereço com as rotas reais: a tela, as abas dela e o que fica no endereço. */
+export async function abrirPagina(url: string) {
+  TestBed.configureTestingModule({
+    providers: [
+      ...formatoBrasileiro,
+      provideRouter(routes, withComponentInputBinding()),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
+  });
+  const { fixture } = await RouterTestingHarness.create(url);
+  const tela = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(tela);
+  const acoes = acoesNaTela(tela, TestBed.inject(HttpTestingController), () =>
+    fixture.detectChanges(),
+  );
+
+  return {
+    ...acoes,
+    endereco: () => TestBed.inject(Router).url,
+    esperar: () => fixture.whenStable(),
+    seguir: async (link: string) => {
+      const alvo = [...tela.querySelectorAll('a')].find((a) => a.textContent?.trim() === link);
+      if (!alvo) {
+        throw new Error(`Link "${link}" não está na tela.`);
+      }
+      alvo.click();
+      await fixture.whenStable();
+    },
+    /** Texto de cada elemento, com as partes dele separadas por " | ". */
+    partes: (seletor: string) =>
+      [...tela.querySelectorAll(seletor)].map((e) =>
+        [...e.children]
+          .map((parte) => (parte.textContent ?? '').replace(/\s+/g, ' ').trim())
+          .join(' | '),
+      ),
+    /** Classes do elemento que tem o texto, para conferir a cor do alerta. */
+    classes: (seletor: string, texto: string) => [
+      ...([...tela.querySelectorAll(seletor)].find((e) => e.textContent?.includes(texto))
+        ?.classList ?? []),
+    ],
+  };
+}
+
+/** O que os testes usam para ler a tela e agir nela como a pessoa. */
+function acoesNaTela(tela: HTMLElement, http: HttpTestingController, atualizar: () => void) {
   const textoDe = (elemento: Element | null | undefined) =>
     (elemento?.textContent ?? '').replace(/\s+/g, ' ').trim();
 
@@ -70,11 +128,6 @@ export function abrirTela<T>(componente: Type<T>, entradas: Record<string, unkno
       [...tela.querySelectorAll('tbody tr')].map((linha) =>
         [...linha.children].map(textoDe).join(' | '),
       ),
-    /** Troca uma entrada do componente, como o mês que vem do endereço. */
-    mudar: (nome: string, valor: unknown) => {
-      fixture.componentRef.setInput(nome, valor);
-      fixture.detectChanges();
-    },
     opcoes: (rotulo: string) =>
       [...campo(rotulo).querySelectorAll('option')].map((opcao) => textoDe(opcao)),
     botao,
@@ -87,7 +140,7 @@ export function abrirTela<T>(componente: Type<T>, entradas: Record<string, unkno
       const select = campo(rotulo).querySelector('select')!;
       select.selectedIndex = [...select.options].findIndex((item) => textoDe(item) === opcao);
       select.dispatchEvent(new Event('change'));
-      fixture.detectChanges();
+      atualizar();
     },
     clicar: (nome: string) => {
       const alvo = botao(nome);
@@ -95,13 +148,13 @@ export function abrirTela<T>(componente: Type<T>, entradas: Record<string, unkno
         throw new Error(`Botão "${nome}" não está disponível.`);
       }
       alvo.click();
-      fixture.detectChanges();
+      atualizar();
     },
     /** Confere método e endereço, devolve a resposta simulada e o corpo que a tela enviou. */
     responder: (metodo: string, url: string, resposta: object | null, status = 200): unknown => {
       const chamada = http.expectOne({ method: metodo, url });
       chamada.flush(resposta, { status, statusText: `HTTP ${status}` });
-      fixture.detectChanges();
+      atualizar();
       return chamada.request.body;
     },
   };

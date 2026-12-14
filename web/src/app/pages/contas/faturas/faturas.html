@@ -1,0 +1,123 @@
+@if (opcoes.erro()) {
+  <p class="aviso erro" role="alert">{{ opcoes.erro() }}</p>
+  <button class="botao" type="button" (click)="opcoes.carregar()">Tentar de novo</button>
+} @else if (opcoes.valor(); as listas) {
+  @if (escolhido(); as cartao) {
+    <app-campo rotulo="Cartão">
+      <select (change)="escolherCartao(cartaoEscolhido.value)" #cartaoEscolhido>
+        @for (opcao of listas.cartoes; track opcao.id) {
+          <option [value]="opcao.id" [selected]="opcao.id === cartao.id">
+            {{ opcao.nome }} ({{ nomeDaPessoa(opcao.pessoa) }}){{
+              opcao.ativo ? '' : ' · desativado'
+            }}
+          </option>
+        }
+      </select>
+    </app-campo>
+
+    <h2>Fatura de {{ nomeDoMes() }}</h2>
+    <app-avisos-da-lista
+      [sucesso]="sucesso()"
+      [erro]="erro()"
+      [carregando]="fatura() === undefined"
+      (tentarDeNovo)="carregar()"
+    />
+
+    @if (fatura(); as fatura) {
+      <section class="cartao resumo" [class]="alerta()?.tipo" aria-label="Resumo da fatura">
+        <dl>
+          <div>
+            <dt>Total</dt>
+            <dd>{{ escreverReais(fatura.total) }}</dd>
+          </div>
+          <div>
+            <dt>Fechamento</dt>
+            <dd>{{ fatura.fechamento ? escreverData(fatura.fechamento) : 'Não informado' }}</dd>
+          </div>
+          <div>
+            <dt>Vencimento</dt>
+            <dd>{{ fatura.vencimento ? escreverData(fatura.vencimento) : 'Não informado' }}</dd>
+          </div>
+          <div>
+            <dt>Situação</dt>
+            <dd>
+              @if (fatura.paga) {
+                Paga
+                @if (fatura.dataPagamento) {
+                  em {{ escreverData(fatura.dataPagamento) }}
+                }
+              } @else {
+                Pendente
+              }
+              @if (alerta(); as alerta) {
+                <span class="etiqueta do-alerta">{{ ROTULO_DO_ALERTA[alerta.tipo] }}</span>
+              }
+            </dd>
+          </div>
+        </dl>
+        @if (!fatura.fechamento) {
+          <p>
+            Este cartão não tem dias de fechamento e vencimento, então a fatura não gera alerta.
+            Para informar os dias, abra <a routerLink="/cadastros/cartoes">Cartões</a>.
+          </p>
+        }
+        @if (pagando()) {
+          <app-pagamento
+            [pergunta]="
+              'Marcar a fatura de ' +
+              nomeDoMes() +
+              ' como paga? Isso só registra o pagamento e tira o alerta, se houver. O saldo não muda.'
+            "
+            [envio]="envio"
+            (confirmar)="pagar(fatura, $event)"
+            (cancelar)="pagando.set(false)"
+          />
+        } @else if (!fatura.paga) {
+          <p>
+            Marcar como paga não muda o saldo: as compras são descontadas da conta com a fatura paga
+            ou não.
+          </p>
+          <button class="botao" type="button" (click)="pedirPagamento()">
+            Marcar fatura como paga
+          </button>
+        }
+      </section>
+
+      <div class="cartao tabela">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Data</th>
+              <th scope="col">Descrição</th>
+              <th scope="col">Categoria</th>
+              <th scope="col" class="numero">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (compra of fatura.compras; track compra.id) {
+              <tr>
+                <td>{{ escreverData(compra.data) }}</td>
+                <td>
+                  {{ compra.descricao }}
+                  @if (compra.numeroParcela) {
+                    <span class="etiqueta">Parcela {{ compra.numeroParcela }}</span>
+                  } @else if (compra.serieId) {
+                    <span class="etiqueta">Recorrente</span>
+                  }
+                </td>
+                <td>{{ nomeDaCategoria(compra.categoriaId) }}</td>
+                <td class="numero">{{ escreverReais(compra.valor) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else if (fatura() === null) {
+      <p class="cartao">Nenhuma compra neste cartão para a fatura que fecha neste mês.</p>
+    }
+  } @else {
+    <p class="aviso">
+      Nenhum cartão cadastrado. <a routerLink="/cadastros/cartoes">Cadastrar um cartão</a>
+    </p>
+  }
+}

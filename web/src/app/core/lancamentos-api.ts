@@ -17,6 +17,9 @@ export const FORMA = {
   aDefinir: 9,
 } as const;
 
+/** Números do enum `SituacaoConta` da API (RF-08). */
+export const SITUACAO = { pendente: 1, paga: 2 } as const;
+
 /** Tipos de entrada da RF-09, com os números do enum `TipoEntrada` da API. */
 export const TIPOS_DE_ENTRADA = [
   { valor: 1, nome: 'Salário fixo' },
@@ -63,6 +66,9 @@ export interface Saida {
   cofrinhoId: number | null;
   pessoaCofrinho: number | null;
   vencimento: string | null;
+  situacao: number;
+  dataPagamento: string | null;
+  faturaReferencia: string | null;
   faturaVencimento: string | null;
   serieId: number | null;
   numeroParcela: number | null;
@@ -144,6 +150,11 @@ export class LancamentosApi {
 
   excluirSaida(id: number, escopo?: Escopo): Observable<void> {
     return this.http.delete<void>(`/api/saidas/${id}`, { params: { ...(escopo && { escopo }) } });
+  }
+
+  /** Só conta fixa, e não "A definir": quem recusa é a API (B-12, D-36). */
+  pagarSaida(id: number, dataPagamento: string | null): Observable<Saida> {
+    return this.http.post<Saida>(`/api/saidas/${id}/pagar`, { dataPagamento });
   }
 
   listarEntradas({ ano, mes }: Periodo): Observable<Entrada[]> {

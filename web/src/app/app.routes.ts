@@ -25,7 +25,11 @@ export const routes: Routes = [
     loadChildren: () =>
       import('./pages/lancamentos/lancamentos.routes').then((arquivo) => arquivo.lancamentosRoutes),
   },
-  emConstrucao('contas', 'Contas e faturas'),
+  {
+    path: 'contas',
+    loadChildren: () =>
+      import('./pages/contas/contas.routes').then((arquivo) => arquivo.contasRoutes),
+  },
   {
     path: 'cadastros',
     loadChildren: () =>

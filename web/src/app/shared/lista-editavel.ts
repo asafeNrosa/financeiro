@@ -2,6 +2,8 @@ import { Directive, OnInit, computed, signal } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { Envio, lerMensagem } from '../core/envio';
 
+export type AcaoDaLista = 'desativar' | 'excluir' | 'pagar';
+
 /** Lista da API com formulário acima dela e confirmação na própria linha (D-55, D-58). */
 @Directive()
 export abstract class ListaEditavel<T extends { id: number }> implements OnInit {
@@ -13,9 +15,7 @@ export abstract class ListaEditavel<T extends { id: number }> implements OnInit 
   /** Item em edição; nulo com o formulário aberto significa cadastro novo. */
   protected readonly editando = signal<T | null>(null);
 
-  protected readonly confirmando = signal<{ id: number; acao: 'desativar' | 'excluir' } | null>(
-    null,
-  );
+  protected readonly confirmando = signal<{ id: number; acao: AcaoDaLista } | null>(null);
   protected readonly envioDaAcao = new Envio();
 
   /** Uma coisa por vez: com formulário ou confirmação aberta, as outras ações esperam. */
@@ -51,7 +51,7 @@ export abstract class ListaEditavel<T extends { id: number }> implements OnInit 
     this.formularioAberto.set(false);
   }
 
-  protected pedirConfirmacao(id: number, acao: 'desativar' | 'excluir'): void {
+  protected pedirConfirmacao(id: number, acao: AcaoDaLista): void {
     this.sucesso.set('');
     this.envioDaAcao.limpar();
     this.confirmando.set({ id, acao });

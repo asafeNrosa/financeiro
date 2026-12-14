@@ -4,6 +4,9 @@
   --azul-medio: #2a6f97;
   --verde: #2e7d4f;
   --vermelho: #b3261e;
+  --vermelho-claro: #fbe9e7;
+  --amarelo: #e0a800;
+  --amarelo-claro: #fff6d6;
   --cinza-claro: #f1f4f6;
   --branco: #ffffff;
   --borda: #d5dde2;
@@ -190,4 +193,30 @@ a.botao {
 
 a.botao.secundario:hover {
   background: var(--cinza-claro);
+}
+
+/* Alertas (RN-17, D-59): a classe é o tipo que a API devolve. */
+.vencida {
+  --cor-do-alerta: var(--vermelho);
+  --texto-do-alerta: var(--branco);
+  background: var(--vermelho-claro);
+}
+
+.vence-em-breve {
+  --cor-do-alerta: var(--amarelo);
+  --texto-do-alerta: var(--texto);
+  background: var(--amarelo-claro);
+}
+
+.saldo-negativo {
+  --cor-do-alerta: var(--azul-petroleo);
+  --texto-do-alerta: var(--branco);
+  background: var(--branco);
+}
+
+.etiqueta.do-alerta {
+  background: var(--cor-do-alerta);
+  color: var(--texto-do-alerta);
+  font-weight: 600;
+  white-space: nowrap;
 }

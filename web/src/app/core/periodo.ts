@@ -30,6 +30,12 @@ export function lerPeriodo(ano: string | undefined, mes: string | undefined): Pe
   return { ano: anoAtual, mes: mesAtual };
 }
 
+/** Mês de uma data da API (aaaa-MM-dd). */
+export function periodoDaData(iso: string): Periodo {
+  const [ano, mes] = iso.split('-').map(Number);
+  return { ano, mes };
+}
+
 /** Ano de 1 a 9999, os que a API aceita; senão, nulo. */
 export function lerAno(texto: string): number | null {
   return /^\d{1,4}$/.test(texto.trim()) && Number(texto) > 0 ? Number(texto) : null;

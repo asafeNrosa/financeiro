@@ -1,0 +1,105 @@
+<h2>Contas de {{ nomeDoMes() }}</h2>
+<p>
+  Saídas com vencimento. Para editar ou excluir uma conta, abra
+  <a routerLink="/lancamentos/saidas" [queryParams]="periodo()">Lançamentos</a>.
+</p>
+
+<app-avisos-da-lista
+  [sucesso]="sucesso()"
+  [erro]="erroDaLista()"
+  [carregando]="itens() === null"
+  (tentarDeNovo)="carregar()"
+/>
+
+@if (itens(); as lista) {
+  <div class="cartao tabela">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Vencimento</th>
+          <th scope="col">Descrição</th>
+          <th scope="col">Forma</th>
+          <th scope="col" class="numero">Valor</th>
+          <th scope="col">Situação</th>
+          <th scope="col">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (conta of lista; track conta.id) {
+          @let alerta = alertas.daConta(conta.id);
+          <tr [class]="alerta?.tipo">
+            <td>{{ escreverData(conta.vence) }}</td>
+            <td>
+              {{ conta.descricao }}
+              @if (conta.numeroParcela) {
+                <span class="etiqueta">Parcela {{ conta.numeroParcela }}</span>
+              }
+            </td>
+            <td>{{ conta.nomeDaForma }}</td>
+            <td class="numero">{{ escreverReais(conta.valor) }}</td>
+            <td>
+              @if (conta.forma === FORMA.credito) {
+                @if (conta.fatura) {
+                  <a routerLink="/contas/faturas" [queryParams]="conta.fatura"
+                    >Na fatura do cartão</a
+                  >
+                } @else {
+                  Na fatura do cartão
+                }
+              } @else if (!conta.serieId) {
+                Avulsa, sem situação
+              } @else if (conta.situacao === SITUACAO.paga) {
+                Paga
+                @if (conta.dataPagamento) {
+                  em {{ escreverData(conta.dataPagamento) }}
+                }
+              } @else {
+                Pendente
+              }
+              @if (alerta) {
+                <span class="etiqueta do-alerta">{{ ROTULO_DO_ALERTA[alerta.tipo] }}</span>
+              }
+            </td>
+            <td>
+              @if (
+                conta.serieId &&
+                conta.forma !== FORMA.credito &&
+                conta.situacao === SITUACAO.pendente
+              ) {
+                <button
+                  class="botao secundario"
+                  type="button"
+                  [attr.aria-label]="'Marcar como paga ' + descrever(conta)"
+                  [disabled]="ocupado()"
+                  (click)="pedirConfirmacao(conta.id, 'pagar')"
+                >
+                  Marcar como paga
+                </button>
+              }
+            </td>
+          </tr>
+          @if (confirmando()?.id === conta.id) {
+            <tr>
+              <td colspan="6">
+                <app-pagamento
+                  [pergunta]="
+                    'Marcar ' +
+                    descrever(conta) +
+                    ' como paga? Isso muda a situação e tira o alerta, se houver. O saldo não muda.'
+                  "
+                  [envio]="envioDaAcao"
+                  (confirmar)="pagar(conta, $event)"
+                  (cancelar)="confirmando.set(null)"
+                />
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="6">Nenhuma conta com vencimento neste mês.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
