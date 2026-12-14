@@ -84,10 +84,10 @@
         <input formControlName="parcelas" inputmode="numeric" autocomplete="off" />
       </app-campo>
     }
-    @if (repeticao !== 'unica') {
+    @if (pedeVencimento) {
       <app-campo
         rotulo="Vencimento"
-        [ajuda]="ajudaDoVencimento"
+        ajuda="dd/mm/aaaa. Vale só o dia: cada mês é lançado nesse dia, e o primeiro mês é o do campo Data."
         [erro]="envio.erros()['vencimento']"
       >
         <input formControlName="vencimento" inputmode="numeric" autocomplete="off" />

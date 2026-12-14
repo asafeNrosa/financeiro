@@ -184,14 +184,13 @@ describe('LancarSaida', () => {
     expect(tela.escolhido('Repetição')).toBe('Única');
   });
 
-  it('T42_SerieNoCredito_PedeODiaDaCompra_EConfirmaAPrimeiraFatura', () => {
+  it('T42_SerieNoCredito_NaoPedeVencimento_EnviaADataDaCompra_EConfirmaAPrimeiraFatura', () => {
     const tela = abrir();
     preencher(tela, 'Crédito');
     tela.escolher('Cartão', 'Nubank (Ari)');
     tela.escolher('Repetição', 'Parcelada');
-    expect(tela.texto()).toContain('No crédito, use o dia da compra');
+    expect(tela.existeCampo('Vencimento')).toBe(false);
     tela.digitar('Número de parcelas', '2');
-    tela.digitar('Vencimento', '05/03/2027');
     tela.clicar('Lançar saída');
 
     const serie = {
@@ -212,6 +211,46 @@ describe('LancarSaida', () => {
     expect(tela.texto()).toContain(
       '2 lançamentos de R$ 50,00, de 05/03/2027 a 05/04/2027. A primeira fatura vence em 17/03/2027.',
     );
+  });
+
+  it('T42_RecorrenteNoCredito_IgnoraOVencimentoDigitadoAntes_QueVoltaEmOutraForma', () => {
+    const tela = abrir();
+    preencher(tela, 'A definir');
+    tela.escolher('Repetição', 'Recorrente (todo mês)');
+    tela.digitar('Vencimento', '20/03/2027');
+    tela.escolher('Forma de pagamento', 'Crédito');
+    tela.escolher('Cartão', 'Nubank (Ari)');
+    expect(tela.existeCampo('Vencimento')).toBe(false);
+    tela.clicar('Lançar saída');
+
+    expect(tela.responder('POST', URL, erro422('Recusado.'), 422)).toEqual({
+      ...comum,
+      forma: 3,
+      cartaoId: 7,
+      vencimento: '2027-03-05',
+      recorrencia: { tipo: 'mensal', fim: null },
+    });
+    tela.escolher('Forma de pagamento', 'PIX Ari');
+    expect(tela.valor('Vencimento')).toBe('20/03/2027');
+  });
+
+  it('T42_SerieNoCredito_SemData_MostraOErroNaData', () => {
+    const tela = abrir();
+    preencher(tela, 'Crédito');
+    tela.escolher('Repetição', 'Parcelada');
+    tela.digitar('Data', '');
+    tela.clicar('Lançar saída');
+
+    const recusa = {
+      ...erro400('data', 'Informe a data.'),
+      errors: { data: ['Informe a data.'], vencimento: ['Conta fixa exige a data de vencimento.'] },
+    };
+    expect(tela.responder('POST', URL, recusa, 400)).toMatchObject({
+      data: null,
+      vencimento: null,
+    });
+    expect(tela.erro('Data')).toBe('Informe a data.');
+    expect(tela.foco()).toBe('Data');
   });
 
   it('T42_CA20_ParceladaSemVencimento_MostraO400NoCampo', () => {

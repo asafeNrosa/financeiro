@@ -120,11 +120,9 @@ export class LancarSaida extends Lancamento {
     }[this.repeticao];
   }
 
-  /** D-33: só o dia do vencimento vale; no crédito, ele é o dia da compra, que define a fatura. */
-  protected get ajudaDoVencimento(): string {
-    return this.ehCredito
-      ? 'dd/mm/aaaa. No crédito, use o dia da compra, e não o vencimento do cartão: é esse dia que define a fatura. O primeiro mês é o do campo Data.'
-      : 'dd/mm/aaaa. Vale só o dia: cada mês é lançado nesse dia, e o primeiro mês é o do campo Data.';
+  /** D-57: na série no crédito, o vencimento é do cartão, e a tela não pergunta. */
+  protected get pedeVencimento(): boolean {
+    return this.repeticao !== 'unica' && !this.ehCredito;
   }
 
   protected salvar(): void {
@@ -145,8 +143,9 @@ export class LancarSaida extends Lancamento {
   private montarCorpo(leitura: Leitura): SaidaRequest {
     const digitado = this.form.getRawValue();
     const forma = digitado.forma;
+    const data = leitura.data('data', digitado.data);
     return {
-      data: leitura.data('data', digitado.data),
+      data,
       categoriaId: digitado.categoriaId,
       descricao: digitado.descricao,
       valor: leitura.dinheiro('valor', digitado.valor),
@@ -156,7 +155,8 @@ export class LancarSaida extends Lancamento {
       ...(this.ehCredito && { cartaoId: digitado.cartaoId }),
       ...(this.ehCofrinhoCompartilhado && { pessoaCofrinho: digitado.pessoaCofrinho }),
       ...(this.repeticao !== 'unica' && {
-        vencimento: leitura.data('vencimento', digitado.vencimento),
+        // D-33 e D-57: a API usa o dia do vencimento como dia da compra, que define a fatura.
+        vencimento: this.pedeVencimento ? leitura.data('vencimento', digitado.vencimento) : data,
       }),
       ...(this.repeticao === 'recorrente' && {
         recorrencia: { tipo: 'mensal', fim: leitura.data('recorrencia.fim', digitado.fim) },
