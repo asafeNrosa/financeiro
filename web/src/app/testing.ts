@@ -57,6 +57,12 @@ export async function abrirPagina(url: string) {
     ...acoes,
     endereco: () => TestBed.inject(Router).url,
     esperar: () => fixture.whenStable(),
+    irPara: async (url: string) => {
+      await TestBed.inject(Router).navigateByUrl(url);
+      await fixture.whenStable();
+    },
+    rotulos: (seletor: string) =>
+      [...tela.querySelectorAll(seletor)].map((e) => e.getAttribute('aria-label')),
     seguir: async (link: string) => {
       const alvo = [...tela.querySelectorAll('a')].find((a) => a.textContent?.trim() === link);
       if (!alvo) {

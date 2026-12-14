@@ -26,8 +26,29 @@ export interface Indicadores {
   saidas: number;
 }
 
+/** 12 valores, de janeiro a dezembro (D-44). */
+export type Valores = readonly number[];
+
+/** As séries dos 7 gráficos, todas calculadas pela API (RF-17, D-44). */
+export interface Series {
+  entradasESaidas: { entradas: Valores; saidas: Valores };
+  evolucaoDoSaldo: { disponivel: Valores; comprometido: Valores; saldoLivre: Valores };
+  despesasPorCategoria: { categoriaId: number; nome: string; valores: Valores }[];
+  /** Pessoa nula: saídas sem responsável (RN-01). */
+  gastosPorResponsavel: { pessoa: number | null; valores: Valores }[];
+  evolucaoDosCofrinhos: {
+    reservado: Valores;
+    cofrinhos: { cofrinhoId: number; nome: string; valores: Valores }[];
+  };
+  faturasDosCartoes: { cartaoId: number; nome: string; valores: Valores }[];
+  transferencias: { ariParaAsafe: Valores; asafeParaAri: Valores };
+}
+
+/** Filtros das séries, que cobrem sempre o ano inteiro (D-44). */
+export type FiltrosDasSeries = Omit<Filtros, 'mes' | 'posicao'>;
+
 /** Só os filtros escolhidos, para a consulta e para o endereço da tela. */
-export function parametros(filtros: Filtros): Record<string, string | number> {
+export function parametros(filtros: Filtros | FiltrosDasSeries): Record<string, string | number> {
   return Object.fromEntries(Object.entries(filtros).filter(([, valor]) => valor !== null));
 }
 
@@ -38,5 +59,9 @@ export class PainelApi {
 
   obterIndicadores(filtros: Filtros): Observable<Indicadores> {
     return this.http.get<Indicadores>('/api/painel', { params: parametros(filtros) });
+  }
+
+  obterSeries(filtros: FiltrosDasSeries): Observable<Series> {
+    return this.http.get<Series>('/api/painel/series', { params: parametros(filtros) });
   }
 }

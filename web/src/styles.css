@@ -7,6 +7,16 @@
   --vermelho-claro: #fbe9e7;
   --amarelo: #e0a800;
   --amarelo-claro: #fff6d6;
+  /* Séries dos gráficos, em ordem fixa (D-61). */
+  --serie-1: var(--azul-medio);
+  --serie-2: #d9702b;
+  --serie-3: #7a5cc0;
+  --serie-4: #4fa36f;
+  --serie-5: #a3402f;
+  --serie-6: #c99700;
+  --serie-7: #c9629a;
+  --serie-8: #1d7a3e;
+  --serie-neutra: #7f8f9a;
   --cinza-claro: #f1f4f6;
   --branco: #ffffff;
   --borda: #d5dde2;

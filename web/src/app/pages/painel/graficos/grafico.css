@@ -1,0 +1,108 @@
+:host {
+  display: block;
+  min-width: 0;
+}
+
+article {
+  height: 100%;
+}
+
+.ajuda {
+  margin: 0 0 0.75rem;
+  color: var(--texto-suave);
+  font-size: 0.85rem;
+}
+
+.vazio {
+  margin: 0;
+  padding: 3rem 0;
+  color: var(--texto-suave);
+  text-align: center;
+}
+
+.legenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.legenda button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.5rem;
+  border: 1px solid var(--borda);
+  border-radius: 999px;
+  background: var(--branco);
+  color: var(--texto);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.legenda button[aria-pressed='false'] {
+  color: var(--texto-suave);
+  text-decoration: line-through;
+}
+
+.legenda button[aria-pressed='false'] .amostra {
+  opacity: 0.25;
+}
+
+.amostra {
+  width: 0.9rem;
+  height: 0.9rem;
+  border-radius: 3px;
+  background: var(--cor);
+}
+
+.amostra.textura-1 {
+  background: repeating-linear-gradient(135deg, var(--cor) 0 3px, var(--branco) 3px 5px);
+}
+
+.amostra.textura-2 {
+  background: repeating-linear-gradient(45deg, var(--cor) 0 3px, var(--branco) 3px 5px);
+}
+
+.amostra.linha {
+  width: 1.25rem;
+  height: 0;
+  border-top: 3px solid var(--cor);
+  border-radius: 0;
+  background: none;
+}
+
+.amostra.linha.textura-1 {
+  border-top-style: dashed;
+}
+
+.amostra.linha.textura-2 {
+  border-top-style: dotted;
+}
+
+.unica {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+/* O Chart.js acompanha o tamanho desta caixa. */
+.area {
+  position: relative;
+  height: 18rem;
+  margin: 0.75rem 0;
+}
+
+summary {
+  color: var(--azul-medio);
+  cursor: pointer;
+}
+
+caption {
+  padding: 0.5rem 0;
+  text-align: left;
+}
+
+.tabela {
+  font-size: 0.85rem;
+}

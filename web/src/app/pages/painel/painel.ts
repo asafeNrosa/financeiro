@@ -6,6 +6,7 @@ import { Indicadores, PainelApi } from '../../core/painel-api';
 import { MESES, escreverPeriodo } from '../../core/periodo';
 import { BarraDeFiltros } from './barra-de-filtros';
 import { FiltrosDoPainel } from './filtros-do-painel';
+import { Graficos } from './graficos/graficos';
 
 interface Indicador {
   campo: keyof Indicadores;
@@ -16,7 +17,7 @@ interface Indicador {
 /** RF-15 e RF-16: os 7 indicadores e os filtros. Nenhum valor é calculado aqui (D-04, D-60). */
 @Component({
   selector: 'app-painel',
-  imports: [BarraDeFiltros],
+  imports: [BarraDeFiltros, Graficos],
   providers: [FiltrosDoPainel],
   templateUrl: './painel.html',
   styleUrl: './painel.css',

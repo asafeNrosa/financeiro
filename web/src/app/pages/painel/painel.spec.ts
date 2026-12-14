@@ -1,5 +1,6 @@
 import { hoje } from '../../core/datas';
 import { abrirPagina, erro404, erro422 } from '../../testing';
+import { SERIES_ZERADAS } from './dados-de-teste';
 
 // Valores que não fecham entre si: se a tela somasse ou deduzisse algum, o teste falharia.
 const VALORES = {
@@ -115,9 +116,11 @@ describe('Painel', () => {
 
   it('T44_Ano_MudaOsValores_EAnoInvalidoVoltaAoQueEstava', async () => {
     const tela = await abrir();
+    tela.responder('GET', '/api/painel/series?ano=2027', SERIES_ZERADAS);
     await tela.preencher('Ano', '2030');
     expect(tela.endereco()).toBe('/painel?ano=2030&mes=1');
     tela.responder('GET', '/api/painel?ano=2030&mes=1', VALORES);
+    tela.responder('GET', '/api/painel/series?ano=2030', SERIES_ZERADAS);
 
     await tela.preencher('Ano', 'abc');
     expect(tela.valor('Ano')).toBe('2030');

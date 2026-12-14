@@ -1,0 +1,69 @@
+<article class="cartao" [attr.aria-labelledby]="dados().id">
+  <h3 [id]="dados().id">{{ dados().titulo }}</h3>
+  <p class="ajuda">{{ dados().ajuda }}</p>
+
+  @if (vazio()) {
+    <p class="vazio">Sem dados no período.</p>
+  } @else {
+    @if (dados().series.length > 1) {
+      <div class="legenda" role="group" [attr.aria-label]="'Séries de ' + dados().titulo">
+        @for (serie of dados().series; track $index) {
+          <button
+            type="button"
+            [attr.aria-pressed]="!escondidas().has($index)"
+            (click)="alternar($index)"
+          >
+            <span
+              class="amostra textura-{{ serie.textura }}"
+              [class.linha]="dados().tipo === 'linhas'"
+              [style.--cor]="'var(' + serie.cor + ')'"
+            ></span>
+            <span class="nome">{{ serie.nome }}</span>
+          </button>
+        }
+      </div>
+    } @else {
+      <p class="unica">{{ dados().series[0].nome }}</p>
+    }
+    <div class="area">
+      <canvas role="img" [attr.aria-label]="alternativo()" #canvas></canvas>
+    </div>
+    <details>
+      <summary>Ver como tabela</summary>
+      <div class="tabela">
+        <table>
+          <caption>
+            {{
+              dados().titulo
+            }}
+            em
+            {{
+              ano()
+            }}
+          </caption>
+          <thead>
+            <tr>
+              <th scope="col">Mês</th>
+              @for (serie of dados().series; track $index) {
+                <th scope="col" class="numero">{{ serie.nome }}</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (mes of meses; track mes) {
+              @let posicao = $index;
+              <tr>
+                <th scope="row">{{ mes }}</th>
+                @for (serie of dados().series; track $index) {
+                  <td class="numero" [class.erro]="serie.valores[posicao] < 0">
+                    {{ escreverReais(serie.valores[posicao]) }}
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  }
+</article>
