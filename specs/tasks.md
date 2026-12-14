@@ -117,7 +117,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
-| T-49 | Conferir que todos os critérios CA-01 a CA-29 têm teste com o identificador no nome | C-16 | T-39 | Script ou checklist lista os 29 critérios, cada um com ao menos um teste passando | ☐ |
+| T-49 | Conferir que todos os critérios CA-01 a CA-29 têm teste com o identificador no nome | C-16 | T-39 | Script ou checklist lista os 29 critérios, cada um com ao menos um teste passando | ✔ |
 | T-50 | README com como rodar (criar os bancos no MariaDB, API, Angular), aviso de que não há login e do uso só em rede privada, e as seções "O que foi implementado" e "Neste processo eu aprendi". **Notas a incluir**: lançamento importado e depois excluído pelo app volta a ser criado se a planilha for importada de novo (D-53) | C-29, C-18 | T-49 | Outra pessoa consegue subir o sistema só pelo README; build sem warnings e todos os testes passando | ☐ |
 
 ## Mapa de cobertura dos critérios de aceite

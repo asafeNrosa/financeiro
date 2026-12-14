@@ -210,7 +210,7 @@ public class AlertaCalculatorTests
     // ---------- Saldo negativo (RN-19) ----------
 
     [Fact]
-    public void RN19_ContaComSaldoNegativoAteHoje_GeraAlerta()
+    public void CA22_RN19_ContaComSaldoNegativoAteHoje_GeraAlerta()
     {
         var saida = Saida.Criar(Hoje, 1, "Mercado", 150m, FormaPagamento.Pix, Pessoa.Asafe);
 

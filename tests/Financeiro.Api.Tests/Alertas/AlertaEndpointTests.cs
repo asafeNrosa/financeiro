@@ -186,7 +186,7 @@ public sealed class AlertaEndpointTests(TestDatabaseFixture database) : IAsyncLi
     [Theory]
     [InlineData(Pessoa.Ari, "O saldo da conta de Ari está negativo.")]
     [InlineData(Pessoa.Asafe, "O saldo da conta de Asafe está negativo.")]
-    public async Task RN19_SaldoNegativoDaPessoaAteHoje_Alerta(Pessoa pessoa, string mensagem)
+    public async Task CA22_RN19_SaldoNegativoDaPessoaAteHoje_Alerta(Pessoa pessoa, string mensagem)
     {
         await Configurar(100m, 100m);
         var conta = await ContaFixa("Aluguel", Hoje.AddDays(1), pessoa: pessoa, valor: 100.01m);

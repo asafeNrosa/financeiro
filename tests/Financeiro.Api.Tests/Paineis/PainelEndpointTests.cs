@@ -125,6 +125,22 @@ public sealed class PainelEndpointTests(TestDatabaseFixture database) : IAsyncLi
         Assert.Equal(marco with { Entradas = 3000m, Saidas = 588.56m }, janeiroNaPosicaoDeMarco);
     }
 
+    /// <summary>CA-23: com a conta da Ari zerada, a compra no crédito é aceita e a fatura dela (vence em 17/04) fica comprometida.</summary>
+    [Fact]
+    public async Task CA23_ContaDaAriCom0_CompraDe80NoCredito_EhAceita_EAFaturaApareceNoComprometido()
+    {
+        await Configurar(0m, 0m);
+        var cartaoResponse = await Lancar("/api/cartoes", new CriarCartaoRequest("Cartão teste", Pessoa.Ari, 10, 17));
+        var cartao = (await cartaoResponse.Content.ReadFromJsonAsync<CartaoResponse>())!.Id;
+        Assert.Equal(0m, (await Obter("?ano=2027&mes=3")).Comprometido);
+
+        await Lancar("/api/saidas", new SaidaRequest(
+            new DateOnly(2027, 3, 20), CategoriaCasa, "Farmácia", 80m, FormaPagamento.Credito, CartaoId: cartao));
+
+        var painel = await Obter("?ano=2027&mes=3");
+        Assert.Equal((0m, 80m), (painel.Disponivel, painel.Comprometido));
+    }
+
     /// <summary>RN-11, D-05 e C-28: o saldo acumula e as parcelas do ano seguinte continuam comprometidas.</summary>
     [Fact]
     public async Task RN11_ParcelasNoAnoSeguinte_EntramNoComprometido_EOSaldoAcumula()

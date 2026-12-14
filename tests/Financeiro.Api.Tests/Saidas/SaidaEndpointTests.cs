@@ -140,7 +140,7 @@ public sealed class SaidaEndpointTests(TestDatabaseFixture database) : IAsyncLif
     // PA-09: compra no crédito não é bloqueada (CA-23).
 
     [Fact]
-    public async Task T23_CompraNoCredito_ComSaldoZero_EhAceita()
+    public async Task CA23_T23_CompraNoCredito_ComSaldoZero_EhAceita()
     {
         await GravarConfiguracao(0m, 0m);
         var cartao = await GravarCartao(Pessoa.Ari, 10, 17);
