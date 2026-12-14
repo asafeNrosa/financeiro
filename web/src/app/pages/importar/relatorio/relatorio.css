@@ -1,0 +1,32 @@
+h3 {
+  margin-top: 1.5rem;
+}
+
+tfoot th,
+tfoot td {
+  border-bottom: 0;
+  font-weight: 700;
+}
+
+summary {
+  padding: 0.4rem 0;
+  color: var(--azul-medio);
+  cursor: pointer;
+}
+
+.aba {
+  border-top: 1px solid var(--borda);
+}
+
+.aba > summary {
+  color: var(--azul-petroleo);
+  font-weight: 600;
+}
+
+.aba > :not(summary) {
+  margin-left: 1rem;
+}
+
+details details .tabela {
+  font-size: 0.9rem;
+}

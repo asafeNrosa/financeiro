@@ -1,0 +1,85 @@
+<h1>Virar o ano</h1>
+<p>Leva as contas que continuam para o ano novo:</p>
+<ul>
+  <li>
+    As contas recorrentes ativas ganham saídas até dezembro do ano de destino, ou até a data final
+    delas.
+  </li>
+  <li>As parcelas de compras parceladas já estão lançadas e continuam como estão.</li>
+  <li>
+    Os saldos não são gravados: são sempre calculados, e o ano novo começa com o saldo final do
+    anterior.
+  </li>
+  <li>Lançamentos únicos, entradas e depósitos não são copiados.</li>
+</ul>
+<p>Repetir a virada do mesmo ano não duplica nada. A virada não tem “desfazer”.</p>
+
+<form class="cartao formulario" [formGroup]="form" (ngSubmit)="pedirConfirmacao()">
+  <app-campo rotulo="Ano de destino" [erro]="erroDoAno()">
+    <input
+      formControlName="ano"
+      [readonly]="confirmando() !== null"
+      inputmode="numeric"
+      autocomplete="off"
+    />
+  </app-campo>
+  @let destino = confirmando();
+  @if (destino !== null) {
+    <app-confirmacao
+      [pergunta]="
+        'Virar para ' +
+        destino +
+        '? As contas recorrentes ativas ganham saídas até dezembro de ' +
+        destino +
+        ', e não há como desfazer.'
+      "
+      acao="Confirmar"
+      [envio]="envio"
+      (confirmar)="virar(destino)"
+      (cancelar)="confirmando.set(null)"
+    />
+    @if (envio.enviando()) {
+      <p role="status">Virando o ano…</p>
+    }
+  } @else {
+    <div class="acoes">
+      <button class="botao" type="submit">Virar o ano</button>
+    </div>
+  }
+</form>
+
+@if (resultado(); as virada) {
+  <section class="cartao" aria-labelledby="resultado">
+    <h2 id="resultado" tabindex="-1" appFocoInicial>Virada para {{ virada.ano }}</h2>
+    @if (virada.series.length > 0) {
+      <p class="sucesso">Saídas criadas: {{ virada.totalDeSaidas }}.</p>
+      <div class="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Conta recorrente</th>
+              <th scope="col" class="numero">Saídas criadas</th>
+              <th scope="col">Primeira</th>
+              <th scope="col">Última</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (serie of virada.series; track serie.serieId) {
+              <tr>
+                <th scope="row">{{ serie.descricao }}</th>
+                <td class="numero">{{ serie.saidasCriadas }}</td>
+                <td>{{ escreverData(serie.primeiraData) }}</td>
+                <td>{{ escreverData(serie.ultimaData) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    } @else {
+      <p>
+        Nenhuma saída foi criada, e nada foi duplicado: este ano já tinha sido virado, ou não há
+        conta recorrente para estender até ele.
+      </p>
+    }
+  </section>
+}

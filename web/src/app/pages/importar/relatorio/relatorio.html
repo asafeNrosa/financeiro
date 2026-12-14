@@ -1,0 +1,198 @@
+<section class="cartao" aria-labelledby="relatorio">
+  <h2 id="relatorio" tabindex="-1" appFocoInicial>
+    Relatório da importação de {{ relatorio().ano }}
+  </h2>
+  <p>
+    Arquivo: <strong>{{ arquivo() }}</strong>. Este relatório não fica guardado: ele some ao sair
+    desta tela ou ao importar de novo.
+  </p>
+  @if (nadaNovo()) {
+    <p class="sucesso">Nada novo foi gravado: as linhas aceitas já estavam importadas.</p>
+  }
+
+  <div class="tabela">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Aba</th>
+          <th scope="col" class="numero">Lidas</th>
+          <th scope="col" class="numero">Importadas</th>
+          <th scope="col" class="numero">Já importadas</th>
+          <th scope="col" class="numero">Divergentes</th>
+          <th scope="col" class="numero">Ignoradas</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (aba of relatorio().abas; track aba.aba) {
+          <tr>
+            <th scope="row">{{ aba.aba }}</th>
+            <td class="numero">{{ aba.lidas }}</td>
+            <td class="numero">{{ aba.importadas.length }}</td>
+            <td class="numero">{{ aba.jaImportadas.length }}</td>
+            <td class="numero">{{ aba.divergentes.length }}</td>
+            <td class="numero">{{ aba.ignoradas.length }}</td>
+          </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <th scope="row">Total</th>
+          <td class="numero">{{ relatorio().totalLidas }}</td>
+          <td class="numero">{{ relatorio().totalImportadas }}</td>
+          <td class="numero">{{ relatorio().totalJaImportadas }}</td>
+          <td class="numero">{{ relatorio().totalDivergentes }}</td>
+          <td class="numero">{{ relatorio().totalIgnoradas }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+
+  @if (relatorio().avisos.length > 0) {
+    <h3>Avisos gerais</h3>
+    <ul>
+      @for (aviso of relatorio().avisos; track $index) {
+        <li>{{ aviso }}</li>
+      }
+    </ul>
+  }
+
+  <h3>Detalhes por aba</h3>
+  @for (aba of relatorio().abas; track aba.aba) {
+    <details class="aba" [open]="aba.divergentes.length + aba.ignoradas.length > 0">
+      <summary>
+        {{ aba.aba }}
+        @if (aba.avisos.length > 0) {
+          <span class="etiqueta">Avisos: {{ aba.avisos.length }}</span>
+        }
+      </summary>
+
+      @if (aba.divergentes.length > 0) {
+        <details open>
+          <summary>Divergentes ({{ aba.divergentes.length }})</summary>
+          <p>
+            Já estavam gravadas com outro valor ou conta. Nada foi alterado: confira qual lado vale
+            e, se for o da planilha, corrija o lançamento pelo app.
+          </p>
+          <div class="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Linha</th>
+                  <th scope="col">Célula</th>
+                  <th scope="col">Mês</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col" class="numero">Valor gravado</th>
+                  <th scope="col" class="numero">Valor da planilha</th>
+                  <th scope="col">Conta gravada</th>
+                  <th scope="col">Conta da planilha</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (linha of aba.divergentes; track $index) {
+                  <tr>
+                    <th scope="row">{{ linha.linha }}</th>
+                    <td>{{ linha.celula }}</td>
+                    <td>{{ nomeDoMes(linha.mes) }}</td>
+                    <td>{{ linha.descricao ?? '—' }}</td>
+                    <td class="numero">{{ escreverReais(linha.valorGravado) }}</td>
+                    <td class="numero">{{ escreverReais(linha.valorDaPlanilha) }}</td>
+                    <td>{{ linha.contaGravada }}</td>
+                    <td>{{ linha.contaDaPlanilha ?? 'em branco' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      }
+
+      @if (aba.ignoradas.length > 0) {
+        <details open>
+          <summary>Ignoradas ({{ aba.ignoradas.length }})</summary>
+          <div class="tabela">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Linha</th>
+                  <th scope="col">Célula</th>
+                  <th scope="col">Mês</th>
+                  <th scope="col">Descrição</th>
+                  <th scope="col">Conteúdo da célula</th>
+                  <th scope="col">Motivo</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (linha of aba.ignoradas; track $index) {
+                  <tr>
+                    <th scope="row">{{ linha.linha }}</th>
+                    <td>{{ linha.celula }}</td>
+                    <td>{{ nomeDoMes(linha.mes) }}</td>
+                    <td>{{ linha.descricao ?? '—' }}</td>
+                    <td>{{ linha.valor ?? '—' }}</td>
+                    <td>{{ linha.motivo }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </details>
+      }
+
+      @if (aba.avisos.length > 0) {
+        <details>
+          <summary>Avisos ({{ aba.avisos.length }})</summary>
+          <ul>
+            @for (aviso of aba.avisos; track $index) {
+              <li>{{ aviso }}</li>
+            }
+          </ul>
+        </details>
+      }
+
+      <ng-container
+        [ngTemplateOutlet]="gravadas"
+        [ngTemplateOutletContext]="{ titulo: 'Importadas', linhas: aba.importadas }"
+      />
+      <ng-container
+        [ngTemplateOutlet]="gravadas"
+        [ngTemplateOutletContext]="{ titulo: 'Já importadas', linhas: aba.jaImportadas }"
+      />
+
+      @if (aba.lidas === 0 && aba.avisos.length === 0) {
+        <p>Nenhum valor nesta aba.</p>
+      }
+    </details>
+  }
+</section>
+
+<ng-template #gravadas let-titulo="titulo" let-linhas="linhas">
+  @if (linhas.length > 0) {
+    <details>
+      <summary>{{ titulo }} ({{ linhas.length }})</summary>
+      <div class="tabela">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Linha</th>
+              <th scope="col">Célula</th>
+              <th scope="col">Mês</th>
+              <th scope="col">Descrição</th>
+              <th scope="col" class="numero">Valor</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (linha of comoLinhas(linhas); track $index) {
+              <tr>
+                <th scope="row">{{ linha.linha }}</th>
+                <td>{{ linha.celula }}</td>
+                <td>{{ nomeDoMes(linha.mes) }}</td>
+                <td>{{ linha.descricao ?? '—' }}</td>
+                <td class="numero">{{ escreverReais(linha.valor) }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </details>
+  }
+</ng-template>
