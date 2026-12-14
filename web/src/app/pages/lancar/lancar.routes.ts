@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ESPERA_A_GRAVACAO } from '../../shared/espera-da-gravacao';
 import { LancarDeposito } from './deposito/lancar-deposito';
 import { LancarEntrada } from './entrada/lancar-entrada';
 import { Lancar } from './lancar';
@@ -9,6 +10,7 @@ export const lancarRoutes: Routes = [
   {
     path: '',
     component: Lancar,
+    ...ESPERA_A_GRAVACAO,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'saida' },
       { path: 'saida', title: 'Lançar saída · Financeiro', component: LancarSaida },

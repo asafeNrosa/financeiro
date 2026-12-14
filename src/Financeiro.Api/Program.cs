@@ -19,6 +19,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<ApiExceptionHandler>();
+// D-66: requisição que não dá para ler passa pelo tratamento global em todos os ambientes, e não só em Development.
+builder.Services.Configure<RouteHandlerOptions>(options => options.ThrowOnBadRequest = true);
 builder.Services.AddInfrastructure(builder.Configuration);
 
 // Serviços de aplicação: o Program.cs é a raiz de composição (D-25).

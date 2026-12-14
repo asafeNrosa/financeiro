@@ -34,9 +34,6 @@ public sealed class ImportacaoService(
     /// <summary>D-49: limite do arquivo, 5 MB.</summary>
     public const long TamanhoMaximoDoArquivo = 5 * 1024 * 1024;
 
-    /// <summary>Maior valor que a coluna <c>decimal(18,2)</c> guarda (C-10).</summary>
-    private const decimal ValorMaximo = 9_999_999_999_999_999.99m;
-
     private const string ValorInvalidoPrefixo = "Valor inválido: ";
     private const string MetaInvalidaPrefixo = "Valor inválido na meta: ";
 
@@ -756,12 +753,11 @@ public sealed class ImportacaoService(
         return false;
     }
 
-    /// <summary>O número da célula. O sinal e as casas decimais são conferidos pelas entidades (B-03, D-29).</summary>
+    /// <summary>O número da célula. O sinal, as casas decimais e o máximo são conferidos pelas entidades (B-03, D-29, D-66).</summary>
     private static decimal ValorDe(CelulaDeValor celula, string prefixo = ValorInvalidoPrefixo) => celula.Tipo switch
     {
         TipoDeCelula.Formula => throw new LinhaIgnoradaException(CelulaComFormulaMotivo),
-        TipoDeCelula.Numero when celula.Numero <= ValorMaximo => celula.Numero,
-        TipoDeCelula.Numero => throw new LinhaIgnoradaException($"{prefixo}maior que o máximo aceito."),
+        TipoDeCelula.Numero => celula.Numero,
         _ => throw new LinhaIgnoradaException($"{prefixo}\"{celula.Texto}\" não é um número."),
     };
 

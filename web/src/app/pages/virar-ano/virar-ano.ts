@@ -6,15 +6,16 @@ import { Envio } from '../../core/envio';
 import { INTEIRO_INVALIDO, lerInteiro } from '../../core/numeros';
 import { Campo } from '../../shared/campo';
 import { Confirmacao } from '../../shared/confirmacao';
+import { AvisoDeEspera, TelaQueGrava } from '../../shared/espera-da-gravacao';
 import { FocoInicial } from '../../shared/foco-inicial';
 
 /** RF-20 e RN-18: estende as contas recorrentes ao ano novo, depois de confirmar (D-63). */
 @Component({
   selector: 'app-virar-ano',
-  imports: [Campo, Confirmacao, FocoInicial, ReactiveFormsModule],
+  imports: [AvisoDeEspera, Campo, Confirmacao, FocoInicial, ReactiveFormsModule],
   templateUrl: './virar-ano.html',
 })
-export class VirarAno {
+export class VirarAno extends TelaQueGrava {
   private readonly api = inject(AnosApi);
 
   protected readonly form = new FormGroup({ ano: new FormControl('', { nonNullable: true }) });
@@ -22,6 +23,7 @@ export class VirarAno {
   /** Ano que espera a confirmação. */
   protected readonly confirmando = signal<number | null>(null);
   protected readonly envio = new Envio();
+  override readonly gravando = this.envio.enviando;
   protected readonly resultado = signal<ViradaDeAno | null>(null);
   protected readonly escreverData = escreverData;
 

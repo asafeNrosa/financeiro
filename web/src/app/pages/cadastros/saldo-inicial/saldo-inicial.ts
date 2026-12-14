@@ -31,6 +31,8 @@ export class SaldoInicial {
     'saldoInicialContaAri',
     'saldoInicialContaAsafe',
   ]);
+  /** Para a tela não deixar sair antes da resposta (D-66). */
+  readonly gravando = this.envio.enviando;
   protected readonly form = new FormGroup({
     anoInicial: new FormControl('', { nonNullable: true }),
     saldoInicialContaAri: new FormControl('', { nonNullable: true }),

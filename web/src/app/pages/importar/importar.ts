@@ -4,6 +4,7 @@ import { Envio, ErrosPorCampo } from '../../core/envio';
 import { ImportacaoApi, RelatorioDaImportacao } from '../../core/importacao-api';
 import { INTEIRO_INVALIDO, lerInteiro } from '../../core/numeros';
 import { Campo } from '../../shared/campo';
+import { AvisoDeEspera, TelaQueGrava } from '../../shared/espera-da-gravacao';
 import { Relatorio } from './relatorio/relatorio';
 
 /** O mesmo limite da API (D-49), para não enviar à toa um arquivo que ela recusaria. */
@@ -19,22 +20,24 @@ function conferirArquivo(arquivo: File | null): string {
 /** RF-21: envia a planilha e mostra o relatório da API (D-63). */
 @Component({
   selector: 'app-importar',
-  imports: [Campo, ReactiveFormsModule, Relatorio],
+  imports: [AvisoDeEspera, Campo, ReactiveFormsModule, Relatorio],
   templateUrl: './importar.html',
 })
-export class Importar {
+export class Importar extends TelaQueGrava {
   private readonly api = inject(ImportacaoApi);
   private readonly campoDoArquivo =
     viewChild.required<ElementRef<HTMLInputElement>>('campoDoArquivo');
 
   protected readonly form = new FormGroup({ ano: new FormControl('', { nonNullable: true }) });
   protected readonly envio = new Envio(['ano', 'arquivo']);
+  override readonly gravando = this.envio.enviando;
   protected readonly importada = signal<{
     arquivo: string;
     relatorio: RelatorioDaImportacao;
   } | null>(null);
 
   constructor() {
+    super();
     // Importado ou recusado, o arquivo precisa ser escolhido de novo: o navegador não envia o que mudou no disco.
     effect(() => {
       if (this.importada() || this.envio.erros()['arquivo']) {

@@ -4,7 +4,7 @@
 } @else if (opcoes.valor(); as listas) {
   @if (escolhido(); as cartao) {
     <app-campo rotulo="Cartão">
-      <select (change)="escolherCartao(cartaoEscolhido.value)" #cartaoEscolhido>
+      <select (change)="escolherCartao(cartaoEscolhido)" #cartaoEscolhido>
         @for (opcao of listas.cartoes; track opcao.id) {
           <option [value]="opcao.id" [selected]="opcao.id === cartao.id">
             {{ opcao.nome }} ({{ nomeDaPessoa(opcao.pessoa) }}){{

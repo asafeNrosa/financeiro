@@ -1,8 +1,14 @@
+import { Location } from '@angular/common';
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { Router, provideRouter, withComponentInputBinding } from '@angular/router';
+import {
+  Router,
+  provideRouter,
+  withComponentInputBinding,
+  withRouterConfig,
+} from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { formatoBrasileiro } from './app.config';
 import { routes } from './app.routes';
@@ -41,7 +47,11 @@ export async function abrirPagina(url: string) {
   TestBed.configureTestingModule({
     providers: [
       ...formatoBrasileiro,
-      provideRouter(routes, withComponentInputBinding()),
+      provideRouter(
+        routes,
+        withComponentInputBinding(),
+        withRouterConfig({ canceledNavigationResolution: 'computed' }), // como no app.config
+      ),
       provideHttpClient(),
       provideHttpClientTesting(),
     ],
@@ -57,6 +67,13 @@ export async function abrirPagina(url: string) {
     ...acoes,
     endereco: () => TestBed.inject(Router).url,
     esperar: () => fixture.whenStable(),
+    /** O "voltar" do navegador, que o roteador só trata no próximo ciclo. */
+    voltar: async () => {
+      TestBed.inject(Router).setUpLocationChangeListener();
+      TestBed.inject(Location).back();
+      await new Promise((continuar) => setTimeout(continuar, 20));
+      await fixture.whenStable();
+    },
     irPara: async (url: string) => {
       await TestBed.inject(Router).navigateByUrl(url);
       await fixture.whenStable();

@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router';
+import { ESPERA_A_GRAVACAO } from '../../shared/espera-da-gravacao';
 import { Depositos } from './depositos/depositos';
 import { Entradas } from './entradas/entradas';
 import { Lancamentos } from './lancamentos';
@@ -9,9 +10,7 @@ export const lancamentosRoutes: Routes = [
   {
     path: '',
     component: Lancamentos,
-    canDeactivate: [(tela: Lancamentos) => tela.podeSair()],
-    // Trocar de mês ou de aba também é sair (D-64).
-    runGuardsAndResolvers: 'always',
+    ...ESPERA_A_GRAVACAO,
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'saidas' },
       { path: 'saidas', title: 'Saídas do mês · Financeiro', component: Saidas },

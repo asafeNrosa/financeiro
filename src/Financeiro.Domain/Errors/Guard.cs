@@ -4,7 +4,12 @@ internal static class Guard
 {
     public const string MaisDeDuasCasasMessage = "O valor deve ter no máximo 2 casas decimais.";
 
-    /// <summary>B-03: valor zero ou negativo em um lançamento é recusado; D-29: no máximo 2 casas decimais.</summary>
+    /// <summary>D-66: maior valor aceito em um campo de dinheiro, com 12 dígitos inteiros, como nas telas.</summary>
+    public const decimal ValorMaximo = 999_999_999_999.99m;
+
+    public const string AcimaDoMaximoMessage = "Valor acima do máximo permitido: R$ 999.999.999.999,99.";
+
+    /// <summary>B-03: valor zero ou negativo em um lançamento é recusado; D-29 e D-66: casas decimais e máximo.</summary>
     public static decimal ValorPositivo(decimal valor, string campo = "valor")
     {
         if (valor <= 0)
@@ -12,10 +17,10 @@ internal static class Guard
             throw new DomainException(campo, "O valor deve ser maior que zero.");
         }
 
-        return DuasCasasDecimais(valor, campo);
+        return DinheiroValido(valor, campo);
     }
 
-    /// <summary>Dinheiro que aceita zero, mas não negativo; D-29: no máximo 2 casas decimais.</summary>
+    /// <summary>Dinheiro que aceita zero, mas não negativo; D-29 e D-66: casas decimais e máximo.</summary>
     public static decimal NaoNegativo(decimal valor, string campo)
     {
         if (valor < 0)
@@ -23,18 +28,23 @@ internal static class Guard
             throw new DomainException(campo, "O valor não pode ser negativo.");
         }
 
-        return DuasCasasDecimais(valor, campo);
+        return DinheiroValido(valor, campo);
     }
 
     /// <summary>
     /// D-29: dinheiro com mais de 2 casas decimais é recusado, e não arredondado em silêncio pelo banco.
-    /// A conferência é numérica: 10,100 vale como 10,10.
+    /// A conferência é numérica: 10,100 vale como 10,10. D-66: acima do máximo também é recusado.
     /// </summary>
-    public static decimal DuasCasasDecimais(decimal valor, string campo)
+    private static decimal DinheiroValido(decimal valor, string campo)
     {
         if (decimal.Round(valor, 2) != valor)
         {
             throw new DomainException(campo, MaisDeDuasCasasMessage);
+        }
+
+        if (valor > ValorMaximo)
+        {
+            throw new DomainException(campo, AcimaDoMaximoMessage);
         }
 
         return valor;

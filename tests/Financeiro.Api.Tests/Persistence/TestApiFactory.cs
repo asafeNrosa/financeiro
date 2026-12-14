@@ -16,12 +16,14 @@ namespace Financeiro.Api.Tests.Persistence;
 /// T-18: sobe a API real em memória (D-21) ligada ao banco <c>financeiro_test</c>. Usa o ambiente
 /// "Testing", que não carrega o user-secrets, e sobrescreve <c>ConnectionStrings:Financeiro</c> por último.
 /// Com <paramref name="clock"/>, o <see cref="IClock"/> da API é substituído por ele (C-30, D-46).
+/// Com <paramref name="environment"/>, sobe em outro ambiente; a string de teste continua valendo, porque entra por último.
 /// </summary>
-public sealed class TestApiFactory(TestDatabaseFixture database, IClock? clock = null) : WebApplicationFactory<Program>
+public sealed class TestApiFactory(
+    TestDatabaseFixture database, IClock? clock = null, string environment = "Testing") : WebApplicationFactory<Program>
 {
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(environment);
         builder.ConfigureAppConfiguration(configuration => configuration.AddInMemoryCollection(
             new Dictionary<string, string?>
             {

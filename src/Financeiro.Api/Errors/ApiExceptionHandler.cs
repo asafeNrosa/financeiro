@@ -15,6 +15,8 @@ public sealed class ApiExceptionHandler(
     public const string ValidationTitle = "Dados inválidos";
     public const string NotFoundTitle = "Recurso não encontrado";
     public const string BusinessRuleTitle = "Regra de negócio violada";
+    public const string UnreadableRequestDetail =
+        "Não foi possível ler os dados enviados. Confira o formato e os tipos dos campos.";
     public const string UnexpectedTitle = "Erro inesperado";
     public const string UnexpectedDetail = "Ocorreu um erro inesperado. Tente novamente mais tarde.";
 
@@ -38,6 +40,13 @@ public sealed class ApiExceptionHandler(
                 Status = StatusCodes.Status400BadRequest,
                 Title = ValidationTitle,
                 Detail = domain.Message,
+            },
+            // D-66: JSON quebrado ou com tipo errado é 400; o ASP.NET usa 413 se o corpo for grande demais.
+            BadHttpRequestException unreadable => new ProblemDetails
+            {
+                Status = unreadable.StatusCode,
+                Title = ValidationTitle,
+                Detail = UnreadableRequestDetail,
             },
             NotFoundException notFound => new ProblemDetails
             {

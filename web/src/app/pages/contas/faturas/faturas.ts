@@ -83,6 +83,8 @@ export class Faturas {
   protected readonly sucesso = signal('');
   protected readonly pagando = signal(false);
   protected readonly envio = new Envio(['dataPagamento']);
+  /** Para a tela não deixar sair antes da resposta (D-66). */
+  readonly gravando = this.envio.enviando;
   protected readonly alerta = computed(() => {
     const fatura = this.fatura();
     return fatura ? this.alertas.daFatura(fatura.cartaoId, fatura.mesReferencia) : undefined;
@@ -103,8 +105,12 @@ export class Faturas {
     });
   }
 
-  protected escolherCartao(cartao: string): void {
-    void this.router.navigate([], { queryParams: { cartao }, queryParamsHandling: 'merge' });
+  /** Troca que a tela recusou (D-66) volta ao cartão que está nela. */
+  protected async escolherCartao(campo: HTMLSelectElement): Promise<void> {
+    const queryParams = { cartao: campo.value };
+    if (!(await this.router.navigate([], { queryParams, queryParamsHandling: 'merge' }))) {
+      campo.value = `${this.escolhido()!.id}`;
+    }
   }
 
   protected nomeDaCategoria(id: number): string {

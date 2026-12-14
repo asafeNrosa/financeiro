@@ -1,5 +1,6 @@
 import { Routes } from '@angular/router';
 import { Inicio } from './pages/inicio/inicio';
+import { ESPERA_A_GRAVACAO } from './shared/espera-da-gravacao';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', title: 'Início · Financeiro', component: Inicio },
@@ -31,11 +32,13 @@ export const routes: Routes = [
   {
     path: 'virar-ano',
     title: 'Virar o ano · Financeiro',
+    ...ESPERA_A_GRAVACAO,
     loadComponent: () => import('./pages/virar-ano/virar-ano').then((arquivo) => arquivo.VirarAno),
   },
   {
     path: 'importar',
     title: 'Importar planilha · Financeiro',
+    ...ESPERA_A_GRAVACAO,
     loadComponent: () => import('./pages/importar/importar').then((arquivo) => arquivo.Importar),
   },
   { path: '**', redirectTo: '' },
