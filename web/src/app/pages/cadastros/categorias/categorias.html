@@ -76,24 +76,44 @@
                   >
                     Desativar
                   </button>
+                } @else {
+                  <button
+                    class="botao secundario"
+                    type="button"
+                    [attr.aria-label]="'Reativar ' + categoria.nome"
+                    [disabled]="ocupado()"
+                    (click)="reativar(categoria)"
+                  >
+                    Reativar
+                  </button>
                 }
               </div>
             </td>
           </tr>
-          @if (confirmando()?.id === categoria.id) {
+          @if (linhaAberta(categoria.id); as acao) {
             <tr>
               <td colspan="2">
-                <app-confirmacao
-                  [pergunta]="
-                    'Desativar a categoria &quot;' +
-                    categoria.nome +
-                    '&quot;? Ela não aparecerá para lançamentos novos, e o sistema ainda não permite reativar.'
-                  "
-                  acao="Desativar"
-                  [envio]="envioDaAcao"
-                  (confirmar)="desativar(categoria)"
-                  (cancelar)="confirmando.set(null)"
-                />
+                @if (acao === 'reativar') {
+                  <!-- Sem pergunta: a linha só abre para mostrar a recusa (D-68). -->
+                  <app-confirmacao
+                    pergunta=""
+                    acao="Reativar"
+                    [envio]="envioDaAcao"
+                    (cancelar)="confirmando.set(null)"
+                  />
+                } @else {
+                  <app-confirmacao
+                    [pergunta]="
+                      'Desativar a categoria &quot;' +
+                      categoria.nome +
+                      '&quot;? Ela não aparecerá para lançamentos novos. Você pode reativá-la depois.'
+                    "
+                    acao="Desativar"
+                    [envio]="envioDaAcao"
+                    (confirmar)="desativar(categoria)"
+                    (cancelar)="confirmando.set(null)"
+                  />
+                }
               </td>
             </tr>
           }

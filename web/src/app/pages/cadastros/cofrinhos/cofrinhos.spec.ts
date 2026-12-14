@@ -107,4 +107,40 @@ describe('Cofrinhos', () => {
     expect(tela.texto()).toContain('Cofrinho "Viagem" excluído.');
     expect(tela.linha('Viagem')).toBe('');
   });
+
+  it('CA30_T49B_ReativarCofrinho_EnviaSemConfirmacao_EVoltaAtivoNaLista', () => {
+    const tela = abrir([{ ...viagem, ativo: false }]);
+    expect(tela.botao('Desativar Viagem')).toBeUndefined();
+
+    tela.clicar('Reativar Viagem');
+    expect(tela.linhas()).toHaveLength(1);
+    expect(tela.botao('Excluir Viagem')?.disabled).toBe(true);
+    expect(tela.responder('POST', `${URL}/9/reativar`, null, 204)).toBeNull();
+    tela.responder('GET', URL, [viagem]);
+
+    expect(tela.texto()).toContain('Cofrinho "Viagem" reativado.');
+    expect(tela.linha('Viagem')).not.toContain('Desativado');
+    expect(tela.linha('Viagem')).toContain('Compartilhado R$ 1.234,50 R$ 5.000,00');
+    expect(tela.botao('Reativar Viagem')).toBeUndefined();
+    expect(tela.botao('Desativar Viagem')?.disabled).toBe(false);
+  });
+
+  it('T49B_ReativacaoDeCofrinhoRecusada_MostraAMensagemNaLinha', () => {
+    const tela = abrir([{ ...viagem, ativo: false }]);
+    tela.clicar('Reativar Viagem');
+    tela.responder('POST', `${URL}/9/reativar`, erro422('Recusado pela API.'), 422);
+
+    expect(tela.aviso()).toBe('Recusado pela API.');
+    expect(tela.linha('Viagem')).toContain('Desativado');
+    tela.clicar('Fechar');
+    expect(tela.botao('Reativar Viagem')?.disabled).toBe(false);
+  });
+
+  it('T49B_DesativarCofrinho_AvisaQuePodeSerReativado', () => {
+    const tela = abrir();
+    tela.clicar('Desativar Viagem');
+
+    expect(tela.texto()).toContain('ele não aceitará novos. Você pode reativá-lo depois.');
+    expect(tela.texto()).not.toContain('não permite reativar');
+  });
 });

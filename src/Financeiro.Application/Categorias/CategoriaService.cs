@@ -4,7 +4,7 @@ using Financeiro.Domain.Entities;
 
 namespace Financeiro.Application.Categorias;
 
-/// <summary>RF-01 e B-05: listar, criar, renomear e desativar categorias (D-25).</summary>
+/// <summary>RF-01 e B-05: listar, criar, renomear, desativar e reativar categorias (D-25, D-67).</summary>
 public sealed class CategoriaService(ICategoriaRepository repository)
 {
     public const string NomeRepetidoMessage = "Já existe uma categoria com esse nome.";
@@ -44,6 +44,19 @@ public sealed class CategoriaService(ICategoriaRepository repository)
         }
 
         categoria.Desativar();
+        await repository.UpdateAsync(categoria, cancellationToken);
+    }
+
+    /// <summary>B-05 e CA-30: só marca a categoria como ativa; nenhum lançamento nem saldo muda (D-67).</summary>
+    public async Task ReativarAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var categoria = await ObterAsync(id, cancellationToken);
+        if (categoria.Ativa)
+        {
+            return;
+        }
+
+        categoria.Reativar();
         await repository.UpdateAsync(categoria, cancellationToken);
     }
 

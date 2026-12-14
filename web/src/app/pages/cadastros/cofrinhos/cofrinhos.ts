@@ -10,7 +10,7 @@ import { FocoInicial } from '../../../shared/foco-inicial';
 import { AvisosDaLista } from '../../../shared/avisos-da-lista';
 import { ListaDeCadastro } from '../lista-de-cadastro';
 
-/** RF-03 e B-04: criar, editar, desativar e excluir cofrinhos. O saldo inicial só se informa ao criar (D-27). */
+/** RF-03 e B-04: criar, editar, desativar, reativar e excluir cofrinhos. O saldo inicial só se informa ao criar (D-27). */
 @Component({
   selector: 'app-cofrinhos',
   imports: [ReactiveFormsModule, CurrencyPipe, AvisosDaLista, Campo, Confirmacao, FocoInicial],
@@ -70,6 +70,14 @@ export class Cofrinhos extends ListaDeCadastro<Cofrinho> {
   protected desativar(cofrinho: Cofrinho): void {
     this.envioDaAcao.enviar(this.api.desativarCofrinho(cofrinho.id), () =>
       this.concluir(`Cofrinho "${cofrinho.nome}" desativado.`),
+    );
+  }
+
+  protected reativar(cofrinho: Cofrinho): void {
+    this.enviarReativacao(
+      cofrinho.id,
+      this.api.reativarCofrinho(cofrinho.id),
+      `Cofrinho "${cofrinho.nome}" reativado.`,
     );
   }
 

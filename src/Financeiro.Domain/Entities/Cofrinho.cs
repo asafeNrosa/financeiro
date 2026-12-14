@@ -64,6 +64,9 @@ public sealed class Cofrinho
     /// <summary>B-04: desativar mantém o cofrinho e os lançamentos. Desativar de novo não muda nada.</summary>
     public void Desativar() => Ativo = false;
 
+    /// <summary>B-04 e D-67: volta a valer para novos lançamentos, com o mesmo nome. Reativar de novo não muda nada.</summary>
+    public void Reativar() => Ativo = true;
+
     private static string ValidarNome(string? nome) =>
         Guard.TextoObrigatorio(nome, "nome", NomeMaxLength, "O nome do cofrinho");
 

@@ -2,7 +2,7 @@ import { Directive, OnInit, computed, signal } from '@angular/core';
 import { Observable, Subscription } from 'rxjs';
 import { Envio, lerMensagem } from '../core/envio';
 
-export type AcaoDaLista = 'desativar' | 'excluir' | 'pagar';
+export type AcaoDaLista = 'desativar' | 'reativar' | 'excluir' | 'pagar';
 
 /** Lista da API com formulário acima dela e confirmação na própria linha (D-55, D-58). */
 @Directive()

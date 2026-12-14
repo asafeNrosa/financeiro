@@ -221,6 +221,33 @@ const GRAVACOES: Gravacao[] = [
   },
 ];
 
+const REATIVACOES: Gravacao[] = [
+  {
+    nome: 'Cadastros, reativar categoria',
+    endereco: '/cadastros/categorias',
+    aba: 'Cofrinhos',
+    enviar: (tela) => {
+      tela.responder('GET', '/api/categorias', [{ id: 9, nome: 'Pets', ativa: false }]);
+      tela.clicar('Reativar Pets');
+    },
+    chamada: ['POST', '/api/categorias/9/reativar'],
+    resposta: null,
+    confirmacao: 'Categoria "Pets" reativada.',
+  },
+  {
+    nome: 'Cadastros, reativar cofrinho',
+    endereco: '/cadastros/cofrinhos',
+    aba: 'Categorias',
+    enviar: (tela) => {
+      tela.responder('GET', '/api/cofrinhos', [{ ...cofrinho, ativo: false }]);
+      tela.clicar('Reativar Viagem');
+    },
+    chamada: ['POST', '/api/cofrinhos/3/reativar'],
+    resposta: null,
+    confirmacao: 'Cofrinho "Viagem" reativado.',
+  },
+];
+
 /** D-66: o bloqueio da tela de Lançamentos (D-64, em gravacao.spec.ts) vale em todas as que gravam. */
 describe('Sair de uma tela durante uma gravação', () => {
   afterEach(() => document.body.replaceChildren());
@@ -240,7 +267,7 @@ describe('Sair de uma tela durante uma gravação', () => {
     await tela.irPara('/painel');
   }
 
-  it.each(GRAVACOES)('T49A_$nome: espera, e a confirmação aparece', async (gravacao) => {
+  async function esperaEConfirma(gravacao: Gravacao): Promise<void> {
     const tela = await enviar(gravacao);
     await tentarSair(tela, gravacao);
     expect(tela.endereco()).toBe(gravacao.endereco);
@@ -252,9 +279,9 @@ describe('Sair de uma tela durante uma gravação', () => {
 
     await tela.irPara('/painel');
     expect(tela.endereco()).toMatch(/^\/painel/);
-  });
+  }
 
-  it.each(GRAVACOES)('T49A_$nome: espera, e a recusa aparece', async (gravacao) => {
+  async function esperaERecusa(gravacao: Gravacao): Promise<void> {
     const tela = await enviar(gravacao);
     await tentarSair(tela, gravacao);
 
@@ -265,7 +292,12 @@ describe('Sair de uma tela durante uma gravação', () => {
 
     await tela.irPara('/painel');
     expect(tela.endereco()).toMatch(/^\/painel/);
-  });
+  }
+
+  it.each(GRAVACOES)('T49A_$nome: espera, e a confirmação aparece', esperaEConfirma);
+  it.each(GRAVACOES)('T49A_$nome: espera, e a recusa aparece', esperaERecusa);
+  it.each(REATIVACOES)('T49B_$nome: espera, e a confirmação aparece', esperaEConfirma);
+  it.each(REATIVACOES)('T49B_$nome: espera, e a recusa aparece', esperaERecusa);
 
   it('T49A_Faturas_TrocarDeCartaoOuDeMesPagando_Espera_EOsCamposVoltam', async () => {
     const tela = await enviar(FATURA);

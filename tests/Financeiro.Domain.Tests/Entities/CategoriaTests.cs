@@ -73,6 +73,22 @@ public class CategoriaTests
         Assert.False(categoria.Ativa);
     }
 
+    /// <summary>B-05 e D-67: reativar mantém o nome; repetir, ou reativar o que já está ativo, não muda nada.</summary>
+    [Fact]
+    public void T49B_Reativar_VoltaAFicarAtiva_EPodeRepetir()
+    {
+        var categoria = Categoria.Criar("Pets");
+        var nome = categoria.Nome;
+        categoria.Desativar();
+
+        categoria.Reativar();
+        Assert.True(categoria.Ativa);
+        categoria.Reativar();
+
+        Assert.True(categoria.Ativa);
+        Assert.Equal(nome, categoria.Nome);
+    }
+
     [Fact]
     public void T18_Renomear_CategoriaDesativada_EhPermitidoEContinuaInativa()
     {

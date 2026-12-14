@@ -32,6 +32,9 @@ public sealed class Categoria
     /// <summary>B-05: desativar não mexe em lançamentos. Desativar de novo não muda nada.</summary>
     public void Desativar() => Ativa = false;
 
+    /// <summary>B-05 e D-67: volta a valer para novos lançamentos, com o mesmo nome. Reativar de novo não muda nada.</summary>
+    public void Reativar() => Ativa = true;
+
     private static string ValidarNome(string? nome) =>
         Guard.TextoObrigatorio(nome, "nome", NomeMaxLength, "O nome da categoria");
 }

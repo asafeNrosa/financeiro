@@ -116,6 +116,16 @@
                   >
                     Desativar
                   </button>
+                } @else {
+                  <button
+                    class="botao secundario"
+                    type="button"
+                    [attr.aria-label]="'Reativar ' + cofrinho.nome"
+                    [disabled]="ocupado()"
+                    (click)="reativar(cofrinho)"
+                  >
+                    Reativar
+                  </button>
                 }
                 <button
                   class="botao secundario"
@@ -129,44 +139,50 @@
               </div>
             </td>
           </tr>
-          @if (confirmando(); as pedido) {
-            @if (pedido.id === cofrinho.id) {
-              <tr>
-                <td colspan="5">
-                  @if (pedido.acao === 'excluir') {
-                    <app-confirmacao
-                      [pergunta]="'Excluir o cofrinho &quot;' + cofrinho.nome + '&quot;?'"
-                      acao="Excluir"
-                      [envio]="envioDaAcao"
-                      (confirmar)="excluir(cofrinho)"
-                      (cancelar)="confirmando.set(null)"
-                    >
-                      @if (envioDaAcao.mensagem() && cofrinho.ativo) {
-                        <button
-                          class="botao"
-                          type="button"
-                          (click)="pedirConfirmacao(cofrinho.id, 'desativar')"
-                        >
-                          Desativar em vez de excluir
-                        </button>
-                      }
-                    </app-confirmacao>
-                  } @else {
-                    <app-confirmacao
-                      [pergunta]="
-                        'Desativar o cofrinho &quot;' +
-                        cofrinho.nome +
-                        '&quot;? Os lançamentos antigos continuam, mas ele não aceitará novos, e o sistema ainda não permite reativar.'
-                      "
-                      acao="Desativar"
-                      [envio]="envioDaAcao"
-                      (confirmar)="desativar(cofrinho)"
-                      (cancelar)="confirmando.set(null)"
-                    />
-                  }
-                </td>
-              </tr>
-            }
+          @if (linhaAberta(cofrinho.id); as acao) {
+            <tr>
+              <td colspan="5">
+                @if (acao === 'reativar') {
+                  <!-- Sem pergunta: a linha só abre para mostrar a recusa (D-68). -->
+                  <app-confirmacao
+                    pergunta=""
+                    acao="Reativar"
+                    [envio]="envioDaAcao"
+                    (cancelar)="confirmando.set(null)"
+                  />
+                } @else if (acao === 'excluir') {
+                  <app-confirmacao
+                    [pergunta]="'Excluir o cofrinho &quot;' + cofrinho.nome + '&quot;?'"
+                    acao="Excluir"
+                    [envio]="envioDaAcao"
+                    (confirmar)="excluir(cofrinho)"
+                    (cancelar)="confirmando.set(null)"
+                  >
+                    @if (envioDaAcao.mensagem() && cofrinho.ativo) {
+                      <button
+                        class="botao"
+                        type="button"
+                        (click)="pedirConfirmacao(cofrinho.id, 'desativar')"
+                      >
+                        Desativar em vez de excluir
+                      </button>
+                    }
+                  </app-confirmacao>
+                } @else {
+                  <app-confirmacao
+                    [pergunta]="
+                      'Desativar o cofrinho &quot;' +
+                      cofrinho.nome +
+                      '&quot;? Os lançamentos antigos continuam, mas ele não aceitará novos. Você pode reativá-lo depois.'
+                    "
+                    acao="Desativar"
+                    [envio]="envioDaAcao"
+                    (confirmar)="desativar(cofrinho)"
+                    (cancelar)="confirmando.set(null)"
+                  />
+                }
+              </td>
+            </tr>
           }
         } @empty {
           <tr>

@@ -133,6 +133,24 @@ public class CofrinhoTests
         Assert.False(cofrinho.Ativo);
     }
 
+    /// <summary>B-04 e D-67: reativar mantém o nome e o saldo inicial; repetir, ou reativar o que já está ativo, não muda nada.</summary>
+    [Fact]
+    public void T49B_Reativar_VoltaAFicarAtivo_EPodeRepetir()
+    {
+        var cofrinho = NovoCofrinho();
+        var nome = cofrinho.Nome;
+        var (saldoInicial, meta) = (cofrinho.SaldoInicial, cofrinho.Meta);
+        cofrinho.Desativar();
+
+        cofrinho.Reativar();
+        Assert.True(cofrinho.Ativo);
+        cofrinho.Reativar();
+
+        Assert.True(cofrinho.Ativo);
+        Assert.Equal(nome, cofrinho.Nome);
+        Assert.Equal((saldoInicial, meta), (cofrinho.SaldoInicial, cofrinho.Meta));
+    }
+
     /// <summary>D-51: só a importação altera o saldo inicial, com as mesmas regras da criação.</summary>
     [Fact]
     public void RF21_InformarSaldoInicial_TrocaSoOSaldo_ERecusaValorInvalido()

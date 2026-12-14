@@ -8,7 +8,7 @@ import { FocoInicial } from '../../../shared/foco-inicial';
 import { AvisosDaLista } from '../../../shared/avisos-da-lista';
 import { ListaDeCadastro } from '../lista-de-cadastro';
 
-/** RF-01 e B-05: criar, renomear e desativar categorias; excluir não existe. */
+/** RF-01 e B-05: criar, renomear, desativar e reativar categorias; excluir não existe. */
 @Component({
   selector: 'app-categorias',
   imports: [ReactiveFormsModule, AvisosDaLista, Campo, Confirmacao, FocoInicial],
@@ -42,6 +42,14 @@ export class Categorias extends ListaDeCadastro<Categoria> {
   protected desativar(categoria: Categoria): void {
     this.envioDaAcao.enviar(this.api.desativarCategoria(categoria.id), () =>
       this.concluir(`Categoria "${categoria.nome}" desativada.`),
+    );
+  }
+
+  protected reativar(categoria: Categoria): void {
+    this.enviarReativacao(
+      categoria.id,
+      this.api.reativarCategoria(categoria.id),
+      `Categoria "${categoria.nome}" reativada.`,
     );
   }
 }

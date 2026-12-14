@@ -1,4 +1,4 @@
-import { abrirTela, erro422 } from '../../../testing';
+import { abrirTela, erro404, erro422 } from '../../../testing';
 import { Categorias } from './categorias';
 
 const URL = '/api/categorias';
@@ -55,5 +55,57 @@ describe('Categorias', () => {
     expect(tela.texto()).not.toContain('Excluir');
     expect(tela.botao('Desativar Antiga')).toBeUndefined();
     expect(tela.botao('Renomear Antiga')).toBeDefined();
+  });
+
+  it('CA30_T49B_ReativarCategoria_EnviaSemConfirmacao_EVoltaAtivaNaLista', () => {
+    const tela = abrir();
+    expect(tela.botao('Reativar Casa')).toBeUndefined();
+
+    tela.clicar('Reativar Antiga');
+    expect(tela.responder('POST', `${URL}/20/reativar`, null, 204)).toBeNull();
+    tela.responder('GET', URL, [{ ...antiga, ativa: true }, casa]);
+
+    expect(tela.texto()).toContain('Categoria "Antiga" reativada.');
+    expect(tela.linha('Antiga')).not.toContain('Desativada');
+    expect(tela.botao('Reativar Antiga')).toBeUndefined();
+    expect(tela.botao('Desativar Antiga')?.disabled).toBe(false);
+  });
+
+  it('T49B_ReativandoCategoria_AsOutrasAcoesEsperam_ENaoEnviaDuasVezes', () => {
+    const tela = abrir();
+    tela.clicar('Reativar Antiga');
+
+    for (const nome of ['Nova categoria', 'Reativar Antiga', 'Renomear Casa', 'Desativar Casa']) {
+      expect(tela.botao(nome)?.disabled).toBe(true);
+    }
+    expect(tela.linhas()).toHaveLength(2);
+    tela.responder('POST', `${URL}/20/reativar`, null, 204);
+    tela.responder('GET', URL, [{ ...antiga, ativa: true }, casa]);
+    expect(tela.botao('Nova categoria')?.disabled).toBe(false);
+  });
+
+  it('T49B_ReativacaoDeCategoriaRecusada_MostraAMensagemNaLinha_EDeixaTentarDeNovo', () => {
+    const tela = abrir();
+    tela.clicar('Reativar Antiga');
+    tela.responder('POST', `${URL}/20/reativar`, erro404('Categoria não encontrada.'), 404);
+
+    expect(tela.aviso()).toBe('Categoria não encontrada.');
+    expect(tela.foco()).toBe('Fechar');
+    expect(tela.linha('Antiga')).toContain('Desativada');
+
+    tela.clicar('Fechar');
+    expect(tela.aviso()).toBe('');
+    tela.clicar('Reativar Antiga');
+    tela.responder('POST', `${URL}/20/reativar`, null, 204);
+    tela.responder('GET', URL, [{ ...antiga, ativa: true }, casa]);
+    expect(tela.texto()).toContain('Categoria "Antiga" reativada.');
+  });
+
+  it('T49B_DesativarCategoria_AvisaQuePodeSerReativada', () => {
+    const tela = abrir();
+    tela.clicar('Desativar Casa');
+
+    expect(tela.texto()).toContain('Você pode reativá-la depois.');
+    expect(tela.texto()).not.toContain('não permite reativar');
   });
 });

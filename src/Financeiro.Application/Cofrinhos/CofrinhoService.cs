@@ -5,7 +5,7 @@ using Financeiro.Domain.Services;
 
 namespace Financeiro.Application.Cofrinhos;
 
-/// <summary>RF-03 e B-04: listar, criar, editar, desativar e excluir cofrinhos, e calcular o saldo (D-27).</summary>
+/// <summary>RF-03 e B-04: listar, criar, editar, desativar, reativar e excluir cofrinhos, e calcular o saldo (D-27, D-67).</summary>
 public sealed class CofrinhoService(ICofrinhoRepository repository)
 {
     public const string NaoEncontradoMessage = "Cofrinho não encontrado.";
@@ -70,6 +70,19 @@ public sealed class CofrinhoService(ICofrinhoRepository repository)
         }
 
         cofrinho.Desativar();
+        await repository.UpdateAsync(cofrinho, cancellationToken);
+    }
+
+    /// <summary>B-04 e CA-30: só marca o cofrinho como ativo; nenhum lançamento nem saldo muda (D-67).</summary>
+    public async Task ReativarAsync(int id, CancellationToken cancellationToken = default)
+    {
+        var cofrinho = await ObterAsync(id, cancellationToken);
+        if (cofrinho.Ativo)
+        {
+            return;
+        }
+
+        cofrinho.Reativar();
         await repository.UpdateAsync(cofrinho, cancellationToken);
     }
 

@@ -27,6 +27,12 @@ public static class CategoriaEndpoints
             return TypedResults.NoContent();
         });
 
+        categorias.MapPost("/{id:int}/reativar", async (CategoriaService service, int id, CancellationToken cancellationToken) =>
+        {
+            await service.ReativarAsync(id, cancellationToken);
+            return TypedResults.NoContent();
+        });
+
         return api;
     }
 }

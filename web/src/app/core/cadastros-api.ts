@@ -78,6 +78,10 @@ export class CadastrosApi {
     return this.http.post<void>(`/api/categorias/${id}/desativar`, null);
   }
 
+  reativarCategoria(id: number): Observable<void> {
+    return this.http.post<void>(`/api/categorias/${id}/reativar`, null);
+  }
+
   listarCofrinhos(): Observable<Cofrinho[]> {
     return this.http.get<Cofrinho[]>('/api/cofrinhos');
   }
@@ -92,6 +96,10 @@ export class CadastrosApi {
 
   desativarCofrinho(id: number): Observable<void> {
     return this.http.post<void>(`/api/cofrinhos/${id}/desativar`, null);
+  }
+
+  reativarCofrinho(id: number): Observable<void> {
+    return this.http.post<void>(`/api/cofrinhos/${id}/reativar`, null);
   }
 
   excluirCofrinho(id: number): Observable<void> {

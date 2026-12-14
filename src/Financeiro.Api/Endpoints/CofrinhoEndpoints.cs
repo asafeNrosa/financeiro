@@ -27,6 +27,12 @@ public static class CofrinhoEndpoints
             return TypedResults.NoContent();
         });
 
+        cofrinhos.MapPost("/{id:int}/reativar", async (CofrinhoService service, int id, CancellationToken cancellationToken) =>
+        {
+            await service.ReativarAsync(id, cancellationToken);
+            return TypedResults.NoContent();
+        });
+
         cofrinhos.MapDelete("/{id:int}", async (CofrinhoService service, int id, CancellationToken cancellationToken) =>
         {
             await service.ExcluirAsync(id, cancellationToken);
