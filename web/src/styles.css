@@ -182,3 +182,12 @@ tbody th {
 .confirmacao:empty {
   margin-bottom: 0;
 }
+
+a.botao {
+  display: inline-block;
+  text-decoration: none;
+}
+
+a.botao.secundario:hover {
+  background: var(--cinza-claro);
+}

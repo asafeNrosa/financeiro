@@ -1,10 +1,15 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { PESSOAS, nomeDaPessoa } from '../../../core/cadastros-api';
 import { escreverData, hoje } from '../../../core/datas';
 import { Envio } from '../../../core/envio';
-import { LancamentosApi, TIPOS_DE_ENTRADA } from '../../../core/lancamentos-api';
-import { escreverReais } from '../../../core/numeros';
+import {
+  Entrada,
+  LancamentosApi,
+  TIPOS_DE_ENTRADA,
+  nomeDoTipo,
+} from '../../../core/lancamentos-api';
+import { escreverDinheiro, escreverReais } from '../../../core/numeros';
 import { Campo } from '../../../shared/campo';
 import { FocoInicial } from '../../../shared/foco-inicial';
 import { Lancamento, Leitura } from '../lancamento';
@@ -15,7 +20,7 @@ import { Lancamento, Leitura } from '../lancamento';
   imports: [ReactiveFormsModule, Campo, FocoInicial],
   templateUrl: './lancar-entrada.html',
 })
-export class LancarEntrada extends Lancamento {
+export class LancarEntrada extends Lancamento<Entrada> implements OnInit {
   private readonly lancamentos = inject(LancamentosApi);
 
   protected readonly pessoas = PESSOAS;
@@ -29,7 +34,21 @@ export class LancarEntrada extends Lancamento {
     data: new FormControl(hoje(), { nonNullable: true }),
   });
 
+  ngOnInit(): void {
+    const original = this.original();
+    if (original) {
+      this.form.setValue({
+        valor: escreverDinheiro(original.valor),
+        tipo: original.tipo,
+        pessoa: original.pessoa,
+        descricao: original.descricao ?? '',
+        data: escreverData(original.data),
+      });
+    }
+  }
+
   protected salvar(): void {
+    const original = this.original();
     const leitura = new Leitura();
     const digitado = this.form.getRawValue();
     const corpo = {
@@ -39,11 +58,13 @@ export class LancarEntrada extends Lancamento {
     };
     this.lancar(
       leitura,
-      () => this.lancamentos.lancarEntrada(corpo),
+      () =>
+        original
+          ? this.lancamentos.editarEntrada(original.id, corpo)
+          : this.lancamentos.lancarEntrada(corpo),
       (entrada) => {
         this.form.reset({ data: escreverData(corpo.data!), pessoa: digitado.pessoa });
-        const tipo = TIPOS_DE_ENTRADA.find((opcao) => opcao.valor === entrada.tipo)?.nome;
-        return `Entrada lançada: ${tipo}, ${escreverReais(entrada.valor)} na conta de ${nomeDaPessoa(entrada.pessoa)}, em ${escreverData(entrada.data)}.`;
+        return `Entrada ${original ? 'salva' : 'lançada'}: ${nomeDoTipo(entrada.tipo)}, ${escreverReais(entrada.valor)} na conta de ${nomeDaPessoa(entrada.pessoa)}, em ${escreverData(entrada.data)}.`;
       },
     );
   }

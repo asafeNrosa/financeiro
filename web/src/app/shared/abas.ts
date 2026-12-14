@@ -6,16 +6,20 @@ export interface Aba {
   texto: string;
 }
 
-/** Barra de abas de uma tela com rotas filhas. */
+/** Barra de abas de uma tela com rotas filhas. Mantém o que estiver no endereço, como o mês (D-58). */
 @Component({
   selector: 'app-abas',
   imports: [RouterLink, RouterLinkActive],
   template: `
     <nav [attr.aria-label]="rotulo()">
       @for (aba of abas(); track aba.rota) {
-        <a [routerLink]="aba.rota" routerLinkActive="ativo" ariaCurrentWhenActive="page">{{
-          aba.texto
-        }}</a>
+        <a
+          [routerLink]="aba.rota"
+          queryParamsHandling="preserve"
+          routerLinkActive="ativo"
+          ariaCurrentWhenActive="page"
+          >{{ aba.texto }}</a
+        >
       }
     </nav>
   `,

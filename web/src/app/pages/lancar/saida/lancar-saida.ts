@@ -1,76 +1,67 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
-import { forkJoin, map } from 'rxjs';
-import {
-  COMPARTILHADO,
-  CadastrosApi,
-  Cofrinho,
-  PESSOAS,
-  nomeDaPessoa,
-} from '../../../core/cadastros-api';
+import { forkJoin, map, tap } from 'rxjs';
+import { COMPARTILHADO, CadastrosApi, PESSOAS, nomeDaPessoa } from '../../../core/cadastros-api';
 import { escreverData, hoje } from '../../../core/datas';
 import { Envio } from '../../../core/envio';
-import { FORMA, LancamentosApi, Saida, SaidaRequest, Serie } from '../../../core/lancamentos-api';
-import { escreverReais } from '../../../core/numeros';
+import { FORMAS, OpcaoDeForma, acharForma, formaDoCofrinho } from '../../../core/formas';
+import {
+  Escopo,
+  FORMA,
+  LancamentosApi,
+  Saida,
+  SaidaRequest,
+  Serie,
+} from '../../../core/lancamentos-api';
+import { escreverDinheiro, escreverReais } from '../../../core/numeros';
 import { Campo } from '../../../shared/campo';
 import { FocoInicial } from '../../../shared/foco-inicial';
 import { Lancamento, Leitura, Opcoes } from '../lancamento';
 
-/** Uma linha da lista de formas: a forma e, quando ela já define, a pessoa ou o cofrinho (RF-02). */
-interface OpcaoDeForma {
-  nome: string;
-  forma: number;
-  pessoa?: number;
-  cofrinho?: Cofrinho;
-}
-
 type Repeticao = 'unica' | 'recorrente' | 'parcelada';
 
-const porPessoa = (nome: string, forma: number): OpcaoDeForma[] =>
-  PESSOAS.map((pessoa) => ({ nome: `${nome} ${pessoa.nome}`, forma, pessoa: pessoa.valor }));
-
-const FORMAS: OpcaoDeForma[] = [
-  ...porPessoa('PIX', FORMA.pix),
-  ...porPessoa('Débito', FORMA.debito),
-  { nome: 'Crédito', forma: FORMA.credito },
-  ...porPessoa('VR', FORMA.vr),
-  ...porPessoa('VT', FORMA.vt),
-  { nome: 'Dinheiro', forma: FORMA.dinheiro },
-  { nome: 'Boleto / Débito automático', forma: FORMA.boleto },
-  { nome: 'A definir', forma: FORMA.aDefinir },
-];
-
-/** RF-06 a RF-08 e H-02: lançar saída única, recorrente ou parcelada (D-31, D-33, D-34). */
+/**
+ * RF-06 a RF-08 e H-02: lançar saída única, recorrente ou parcelada (D-31, D-33, D-34).
+ * RF-12: com `original`, editar a saída (D-35, D-58).
+ */
 @Component({
   selector: 'app-lancar-saida',
   imports: [ReactiveFormsModule, RouterLink, Campo, FocoInicial],
   templateUrl: './lancar-saida.html',
 })
-export class LancarSaida extends Lancamento {
+export class LancarSaida extends Lancamento<Saida> implements OnInit {
   private readonly lancamentos = inject(LancamentosApi);
   private readonly cadastros = inject(CadastrosApi);
 
   protected readonly pessoas = PESSOAS;
   protected readonly nomeDaPessoa = nomeDaPessoa;
   protected readonly formas = FORMAS;
-  protected readonly opcoes = new Opcoes(() =>
-    forkJoin({
-      categorias: this.cadastros.listarCategoriasAtivas(),
+  /** Só o que está ativo, e mais o que a saída em edição já usa (D-35). */
+  protected readonly opcoes = new Opcoes(() => {
+    const original = this.original();
+    return forkJoin({
+      categorias: original
+        ? this.cadastros
+            .listarCategorias()
+            .pipe(
+              map((lista) => lista.filter(({ id, ativa }) => ativa || id === original.categoriaId)),
+            )
+        : this.cadastros.listarCategoriasAtivas(),
       cartoes: this.cadastros
         .listarCartoes()
-        .pipe(map((cartoes) => cartoes.filter((cartao) => cartao.ativo))),
+        .pipe(map((lista) => lista.filter(({ id, ativo }) => ativo || id === original?.cartaoId))),
       cofrinhos: this.cadastros
         .listarCofrinhos()
         .pipe(
-          map((cofrinhos): OpcaoDeForma[] =>
-            cofrinhos
-              .filter((cofrinho) => cofrinho.ativo)
-              .map((cofrinho) => ({ nome: cofrinho.nome, forma: FORMA.cofrinho, cofrinho })),
+          map((lista) =>
+            lista
+              .filter(({ id, ativo }) => ativo || id === original?.cofrinhoId)
+              .map(formaDoCofrinho),
           ),
         ),
-    }),
-  );
+    }).pipe(tap(({ cofrinhos }) => original && this.preencher(original, cofrinhos)));
+  });
 
   protected readonly envio = new Envio([
     'valor',
@@ -98,7 +89,17 @@ export class LancarSaida extends Lancamento {
     vencimento: new FormControl('', { nonNullable: true }),
     fim: new FormControl('', { nonNullable: true }),
     parcelas: new FormControl('', { nonNullable: true }),
+    escopo: new FormControl<Escopo>('somente-esta', { nonNullable: true }),
   });
+
+  ngOnInit(): void {
+    this.opcoes.carregar();
+  }
+
+  /** A data e o vencimento da saída de série não mudam na edição (D-35). */
+  protected get editaSerie(): boolean {
+    return !!this.original()?.serieId;
+  }
 
   protected get repeticao(): Repeticao {
     return this.form.controls.repeticao.value;
@@ -128,6 +129,18 @@ export class LancarSaida extends Lancamento {
   protected salvar(): void {
     const leitura = new Leitura();
     const corpo = this.montarCorpo(leitura);
+    const original = this.original();
+    const escopo = this.editaSerie ? this.form.controls.escopo.value : undefined;
+    if (original) {
+      this.lancar(
+        leitura,
+        () => this.lancamentos.editarSaida(original.id, corpo, escopo),
+        (saida) =>
+          this.descreverSaida(saida) +
+          (escopo === 'esta-e-proximas' ? ' As próximas da série também mudaram.' : ''),
+      );
+      return;
+    }
     this.lancar(
       leitura,
       () => this.lancamentos.lancarSaida(corpo),
@@ -158,6 +171,8 @@ export class LancarSaida extends Lancamento {
         // D-33 e D-57: a API usa o dia do vencimento como dia da compra, que define a fatura.
         vencimento: this.pedeVencimento ? leitura.data('vencimento', digitado.vencimento) : data,
       }),
+      // D-58: a tela não mostra o vencimento gravado, mas o reenvia para a edição não apagá-lo.
+      ...(this.original()?.vencimento && { vencimento: this.original()!.vencimento }),
       ...(this.repeticao === 'recorrente' && {
         recorrencia: { tipo: 'mensal', fim: leitura.data('recorrencia.fim', digitado.fim) },
       }),
@@ -167,11 +182,23 @@ export class LancarSaida extends Lancamento {
     };
   }
 
+  private preencher(saida: Saida, cofrinhos: OpcaoDeForma[]): void {
+    this.form.patchValue({
+      valor: escreverDinheiro(saida.valor),
+      descricao: saida.descricao,
+      categoriaId: saida.categoriaId,
+      forma: acharForma(saida, cofrinhos),
+      cartaoId: saida.cartaoId,
+      pessoaCofrinho: saida.pessoaCofrinho,
+      data: escreverData(saida.data),
+    });
+  }
+
   private descreverSaida(saida: Saida): string {
     const fatura = saida.faturaVencimento
       ? ` A fatura vence em ${escreverData(saida.faturaVencimento)}.`
       : '';
-    return `Saída lançada: ${saida.descricao}, ${escreverReais(saida.valor)}, em ${escreverData(saida.data)}.${fatura}`;
+    return `Saída ${this.editando() ? 'salva' : 'lançada'}: ${saida.descricao}, ${escreverReais(saida.valor)}, em ${escreverData(saida.data)}.${fatura}`;
   }
 
   private descreverSerie({ descricao, valor, saidas }: Serie): string {

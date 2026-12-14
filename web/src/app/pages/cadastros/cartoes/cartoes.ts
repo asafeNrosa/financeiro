@@ -5,7 +5,7 @@ import { Envio } from '../../../core/envio';
 import { INTEIRO_INVALIDO, lerInteiro } from '../../../core/numeros';
 import { Campo } from '../../../shared/campo';
 import { FocoInicial } from '../../../shared/foco-inicial';
-import { AvisosDaLista } from '../avisos-da-lista';
+import { AvisosDaLista } from '../../../shared/avisos-da-lista';
 import { ListaDeCadastro } from '../lista-de-cadastro';
 
 /** RF-05 e H-15: criar e editar cartões, com os dias de fechamento e vencimento (D-28). */

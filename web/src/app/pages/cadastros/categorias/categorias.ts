@@ -5,7 +5,7 @@ import { Envio } from '../../../core/envio';
 import { Campo } from '../../../shared/campo';
 import { Confirmacao } from '../../../shared/confirmacao';
 import { FocoInicial } from '../../../shared/foco-inicial';
-import { AvisosDaLista } from '../avisos-da-lista';
+import { AvisosDaLista } from '../../../shared/avisos-da-lista';
 import { ListaDeCadastro } from '../lista-de-cadastro';
 
 /** RF-01 e B-05: criar, renomear e desativar categorias; excluir não existe. */

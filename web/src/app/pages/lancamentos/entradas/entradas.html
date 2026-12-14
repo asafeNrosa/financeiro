@@ -1,0 +1,31 @@
+<h2>Entradas de {{ nomeDoMes() }}</h2>
+
+@if (formularioAberto()) {
+  <app-lancar-entrada
+    [original]="editando()"
+    (salvo)="concluir($event)"
+    (cancelado)="fecharFormulario()"
+  />
+}
+
+<app-avisos-da-lista
+  [sucesso]="sucesso()"
+  [erro]="erroDaLista()"
+  [carregando]="itens() === null"
+  (tentarDeNovo)="carregar()"
+/>
+
+@if (itens(); as lista) {
+  <app-tabela-de-lancamentos
+    [itens]="lista"
+    [colunas]="colunas"
+    [descrever]="descrever"
+    [ocupado]="ocupado()"
+    [confirmando]="confirmando()?.id"
+    [envio]="envioDaAcao"
+    (editar)="abrirFormulario($event)"
+    (pedirExclusao)="pedirConfirmacao($event.id, 'excluir')"
+    (excluir)="excluir($event)"
+    (cancelar)="confirmando.set(null)"
+  />
+}

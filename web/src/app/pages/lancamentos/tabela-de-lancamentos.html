@@ -1,0 +1,90 @@
+<div class="cartao tabela">
+  <table>
+    <thead>
+      <tr>
+        @for (coluna of colunas(); track coluna.titulo) {
+          <th scope="col" [class.numero]="coluna.numero">{{ coluna.titulo }}</th>
+        }
+        <th scope="col">Ações</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of itens(); track item.id) {
+        <tr>
+          @for (coluna of colunas(); track coluna.titulo) {
+            <td [class.numero]="coluna.numero">
+              {{ coluna.valor(item) || '—' }}
+              @if (coluna.etiqueta?.(item); as etiqueta) {
+                <span class="etiqueta">{{ etiqueta }}</span>
+              }
+            </td>
+          }
+          <td>
+            <div class="acoes">
+              <button
+                class="botao secundario"
+                type="button"
+                [attr.aria-label]="'Editar ' + descrever()(item)"
+                [disabled]="ocupado()"
+                (click)="editar.emit(item)"
+              >
+                Editar
+              </button>
+              <button
+                class="botao secundario"
+                type="button"
+                [attr.aria-label]="'Excluir ' + descrever()(item)"
+                [disabled]="ocupado()"
+                (click)="pedirExclusao.emit(item)"
+              >
+                Excluir
+              </button>
+            </div>
+          </td>
+        </tr>
+        @if (confirmando() === item.id) {
+          <tr>
+            <td [attr.colspan]="largura()">
+              @if (item.serieId) {
+                <app-confirmacao
+                  [pergunta]="
+                    'Excluir ' +
+                    descrever()(item) +
+                    '? Ela faz parte de uma série. “Esta e as próximas” também exclui as dos meses seguintes e encerra a série; as anteriores continuam.'
+                  "
+                  acao="Excluir esta e as próximas"
+                  [envio]="envio()"
+                  (confirmar)="excluir.emit({ item, escopo: 'esta-e-proximas' })"
+                  (cancelar)="cancelar.emit()"
+                >
+                  @if (!envio().mensagem()) {
+                    <button
+                      class="botao perigo"
+                      type="button"
+                      [disabled]="envio().enviando()"
+                      (click)="excluir.emit({ item, escopo: 'somente-esta' })"
+                    >
+                      Excluir só esta
+                    </button>
+                  }
+                </app-confirmacao>
+              } @else {
+                <app-confirmacao
+                  [pergunta]="'Excluir ' + descrever()(item) + '?'"
+                  acao="Excluir"
+                  [envio]="envio()"
+                  (confirmar)="excluir.emit({ item })"
+                  (cancelar)="cancelar.emit()"
+                />
+              }
+            </td>
+          </tr>
+        }
+      } @empty {
+        <tr>
+          <td [attr.colspan]="largura()">Nenhum lançamento neste mês.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

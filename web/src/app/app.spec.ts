@@ -33,6 +33,7 @@ describe('App', () => {
       'Início',
       'Painel',
       'Lançar',
+      'Lançamentos',
       'Contas e faturas',
       'Cadastros',
       'Virar o ano',

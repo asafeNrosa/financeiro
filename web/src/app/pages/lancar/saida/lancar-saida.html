@@ -1,4 +1,4 @@
-<h2>Lançar saída</h2>
+<h2>{{ editando() ? 'Editar saída' : 'Lançar saída' }}</h2>
 
 <p class="sucesso confirmacao" role="status">{{ confirmacao() }}</p>
 
@@ -69,16 +69,31 @@
         </select>
       </app-campo>
     }
-    <app-campo rotulo="Data" ajuda="dd/mm/aaaa" [erro]="envio.erros()['data']">
-      <input formControlName="data" inputmode="numeric" autocomplete="off" />
-    </app-campo>
-    <app-campo rotulo="Repetição">
-      <select formControlName="repeticao">
-        <option value="unica">Única</option>
-        <option value="recorrente">Recorrente (todo mês)</option>
-        <option value="parcelada">Parcelada</option>
-      </select>
-    </app-campo>
+    @if (editaSerie) {
+      <p class="aviso">
+        Esta saída faz parte de uma série, e a data ({{ form.controls.data.value }}) não muda na
+        edição. Para mudar o dia, exclua “esta e as próximas” e lance a série de novo.
+      </p>
+      <app-campo rotulo="O que mudar">
+        <select formControlName="escopo">
+          <option value="somente-esta">Só esta</option>
+          <option value="esta-e-proximas">Esta e as próximas</option>
+        </select>
+      </app-campo>
+    } @else {
+      <app-campo rotulo="Data" ajuda="dd/mm/aaaa" [erro]="envio.erros()['data']">
+        <input formControlName="data" inputmode="numeric" autocomplete="off" />
+      </app-campo>
+    }
+    @if (!editando()) {
+      <app-campo rotulo="Repetição">
+        <select formControlName="repeticao">
+          <option value="unica">Única</option>
+          <option value="recorrente">Recorrente (todo mês)</option>
+          <option value="parcelada">Parcelada</option>
+        </select>
+      </app-campo>
+    }
     @if (repeticao === 'parcelada') {
       <app-campo rotulo="Número de parcelas" [erro]="envio.erros()['parcelas']">
         <input formControlName="parcelas" inputmode="numeric" autocomplete="off" />
@@ -103,7 +118,19 @@
       </app-campo>
     }
     <div class="acoes">
-      <button class="botao" type="submit" [disabled]="envio.enviando()">Lançar saída</button>
+      <button class="botao" type="submit" [disabled]="envio.enviando()">
+        {{ editando() ? 'Salvar' : 'Lançar saída' }}
+      </button>
+      @if (editando()) {
+        <button
+          class="botao secundario"
+          type="button"
+          [disabled]="envio.enviando()"
+          (click)="cancelado.emit()"
+        >
+          Cancelar
+        </button>
+      }
     </div>
   </form>
 } @else {

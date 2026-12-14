@@ -7,7 +7,7 @@ import { DINHEIRO_INVALIDO, escreverDinheiro, lerDinheiro } from '../../../core/
 import { Campo } from '../../../shared/campo';
 import { Confirmacao } from '../../../shared/confirmacao';
 import { FocoInicial } from '../../../shared/foco-inicial';
-import { AvisosDaLista } from '../avisos-da-lista';
+import { AvisosDaLista } from '../../../shared/avisos-da-lista';
 import { ListaDeCadastro } from '../lista-de-cadastro';
 
 /** RF-03 e B-04: criar, editar, desativar e excluir cofrinhos. O saldo inicial só se informa ao criar (D-27). */

@@ -1,66 +1,16 @@
-import { Directive, OnInit, computed, signal } from '@angular/core';
-import { Observable } from 'rxjs';
-import { Envio, lerMensagem } from '../../core/envio';
+import { Directive } from '@angular/core';
+import { Envio } from '../../core/envio';
+import { ListaEditavel } from '../../shared/lista-editavel';
 
-/** O que as abas de categorias, cofrinhos e cartões têm em comum: lista, formulário e avisos (D-55). */
+/** O que as abas de categorias, cofrinhos e cartões têm em comum: a lista e o próprio formulário (D-55). */
 @Directive()
-export abstract class ListaDeCadastro<T extends { id: number }> implements OnInit {
-  protected readonly itens = signal<T[] | null>(null);
-  protected readonly erroDaLista = signal('');
-  protected readonly sucesso = signal('');
-
-  protected readonly formularioAberto = signal(false);
-  /** Item em edição; nulo com o formulário aberto significa cadastro novo. */
-  protected readonly editando = signal<T | null>(null);
-
-  protected readonly confirmando = signal<{ id: number; acao: 'desativar' | 'excluir' } | null>(
-    null,
-  );
-  protected readonly envioDaAcao = new Envio();
-
-  /** Uma coisa por vez: com formulário ou confirmação aberta, as outras ações esperam. */
-  protected readonly ocupado = computed(
-    () => this.formularioAberto() || this.confirmando() !== null,
-  );
-
+export abstract class ListaDeCadastro<T extends { id: number }> extends ListaEditavel<T> {
   protected abstract readonly envio: Envio;
-  protected abstract listar(): Observable<T[]>;
   protected abstract preencher(item: T | null): void;
 
-  ngOnInit(): void {
-    this.carregar();
-  }
-
-  protected carregar(): void {
-    this.erroDaLista.set('');
-    this.listar().subscribe({
-      next: (itens) => this.itens.set(itens),
-      error: (erro: unknown) => this.erroDaLista.set(lerMensagem(erro)),
-    });
-  }
-
-  protected abrirFormulario(item: T | null): void {
-    this.sucesso.set('');
+  protected override abrirFormulario(item: T | null): void {
     this.envio.limpar();
-    this.editando.set(item);
     this.preencher(item);
-    this.formularioAberto.set(true);
-  }
-
-  protected fecharFormulario(): void {
-    this.formularioAberto.set(false);
-  }
-
-  protected pedirConfirmacao(id: number, acao: 'desativar' | 'excluir'): void {
-    this.sucesso.set('');
-    this.envioDaAcao.limpar();
-    this.confirmando.set({ id, acao });
-  }
-
-  protected concluir(mensagem: string): void {
-    this.formularioAberto.set(false);
-    this.confirmando.set(null);
-    this.sucesso.set(mensagem);
-    this.carregar();
+    super.abrirFormulario(item);
   }
 }

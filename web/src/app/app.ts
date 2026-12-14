@@ -12,6 +12,7 @@ export class App {
     { rota: '/', texto: 'Início' },
     { rota: '/painel', texto: 'Painel' },
     { rota: '/lancar', texto: 'Lançar' },
+    { rota: '/lancamentos', texto: 'Lançamentos' },
     { rota: '/contas', texto: 'Contas e faturas' },
     { rota: '/cadastros', texto: 'Cadastros' },
     { rota: '/virar-ano', texto: 'Virar o ano' },

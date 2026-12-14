@@ -6,7 +6,7 @@ import { provideRouter } from '@angular/router';
 import { formatoBrasileiro } from './app.config';
 
 /** Abre uma tela com a API simulada e devolve o que os testes usam para agir como a pessoa. */
-export function abrirTela<T>(componente: Type<T>) {
+export function abrirTela<T>(componente: Type<T>, entradas: Record<string, unknown> = {}) {
   TestBed.configureTestingModule({
     providers: [
       ...formatoBrasileiro,
@@ -17,6 +17,9 @@ export function abrirTela<T>(componente: Type<T>) {
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(componente);
+  for (const [nome, valor] of Object.entries(entradas)) {
+    fixture.componentRef.setInput(nome, valor);
+  }
   const tela = fixture.nativeElement as HTMLElement;
   document.body.appendChild(tela); // sem isso, o foco não funciona
   fixture.detectChanges();
@@ -61,6 +64,16 @@ export function abrirTela<T>(componente: Type<T>) {
         textoDe(tr.querySelector('th')).startsWith(nome),
       );
       return [...(linha?.children ?? [])].map(textoDe).join(' ');
+    },
+    /** Texto de todas as linhas da tabela, na ordem em que aparecem. */
+    linhas: () =>
+      [...tela.querySelectorAll('tbody tr')].map((linha) =>
+        [...linha.children].map(textoDe).join(' | '),
+      ),
+    /** Troca uma entrada do componente, como o mês que vem do endereço. */
+    mudar: (nome: string, valor: unknown) => {
+      fixture.componentRef.setInput(nome, valor);
+      fixture.detectChanges();
     },
     opcoes: (rotulo: string) =>
       [...campo(rotulo).querySelectorAll('option')].map((opcao) => textoDe(opcao)),

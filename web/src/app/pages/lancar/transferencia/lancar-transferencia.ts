@@ -1,10 +1,10 @@
-import { Component, inject } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { PESSOAS, nomeDaPessoa } from '../../../core/cadastros-api';
 import { escreverData, hoje } from '../../../core/datas';
 import { Envio } from '../../../core/envio';
-import { LancamentosApi } from '../../../core/lancamentos-api';
-import { escreverReais } from '../../../core/numeros';
+import { LancamentosApi, Transferencia } from '../../../core/lancamentos-api';
+import { escreverDinheiro, escreverReais } from '../../../core/numeros';
 import { Campo } from '../../../shared/campo';
 import { FocoInicial } from '../../../shared/foco-inicial';
 import { Lancamento, Leitura } from '../lancamento';
@@ -17,7 +17,7 @@ const [ARI, ASAFE] = PESSOAS;
   imports: [ReactiveFormsModule, Campo, FocoInicial],
   templateUrl: './lancar-transferencia.html',
 })
-export class LancarTransferencia extends Lancamento {
+export class LancarTransferencia extends Lancamento<Transferencia> implements OnInit {
   private readonly lancamentos = inject(LancamentosApi);
 
   protected readonly sentidos = [
@@ -32,7 +32,20 @@ export class LancarTransferencia extends Lancamento {
     data: new FormControl(hoje(), { nonNullable: true }),
   });
 
+  ngOnInit(): void {
+    const original = this.original();
+    if (original) {
+      this.form.setValue({
+        valor: escreverDinheiro(original.valor),
+        sentido: this.sentidos.find(({ origem }) => origem === original.origem) ?? null,
+        descricao: original.descricao,
+        data: escreverData(original.data),
+      });
+    }
+  }
+
   protected salvar(): void {
+    const original = this.original();
     const leitura = new Leitura();
     const digitado = this.form.getRawValue();
     const corpo = {
@@ -44,10 +57,13 @@ export class LancarTransferencia extends Lancamento {
     };
     this.lancar(
       leitura,
-      () => this.lancamentos.transferir(corpo),
+      () =>
+        original
+          ? this.lancamentos.editarTransferencia(original.id, corpo)
+          : this.lancamentos.transferir(corpo),
       (feita) => {
         this.form.reset({ data: escreverData(corpo.data!) });
-        return `Transferência lançada: ${feita.descricao}, ${escreverReais(feita.valor)} de ${nomeDaPessoa(feita.origem)} para ${nomeDaPessoa(feita.destino)}, em ${escreverData(feita.data)}.`;
+        return `Transferência ${original ? 'salva' : 'lançada'}: ${feita.descricao}, ${escreverReais(feita.valor)} de ${nomeDaPessoa(feita.origem)} para ${nomeDaPessoa(feita.destino)}, em ${escreverData(feita.data)}.`;
       },
     );
   }

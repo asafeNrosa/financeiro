@@ -1,4 +1,4 @@
-<h2>Lançar entrada</h2>
+<h2>{{ editando() ? 'Editar entrada' : 'Lançar entrada' }}</h2>
 
 <p class="sucesso confirmacao" role="status">{{ confirmacao() }}</p>
 
@@ -36,6 +36,18 @@
     <input formControlName="data" inputmode="numeric" autocomplete="off" />
   </app-campo>
   <div class="acoes">
-    <button class="botao" type="submit" [disabled]="envio.enviando()">Lançar entrada</button>
+    <button class="botao" type="submit" [disabled]="envio.enviando()">
+      {{ editando() ? 'Salvar' : 'Lançar entrada' }}
+    </button>
+    @if (editando()) {
+      <button
+        class="botao secundario"
+        type="button"
+        [disabled]="envio.enviando()"
+        (click)="cancelado.emit()"
+      >
+        Cancelar
+      </button>
+    }
   </div>
 </form>

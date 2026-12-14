@@ -1,4 +1,13 @@
-import { Directive, ElementRef, afterRenderEffect, inject, signal } from '@angular/core';
+import {
+  Directive,
+  ElementRef,
+  afterRenderEffect,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import { Observable } from 'rxjs';
 import { DATA_INVALIDA, lerData } from '../../core/datas';
 import { Envio, ErrosPorCampo, lerMensagem } from '../../core/envio';
@@ -29,10 +38,20 @@ export class Leitura {
   }
 }
 
-/** O que os quatro formulários de lançamento têm em comum: envio, confirmação e foco (D-56). */
+/**
+ * O que os quatro formulários de lançamento têm em comum: envio, confirmação e foco (D-56).
+ * Com `original`, o formulário edita esse lançamento, em vez de criar outro (D-58).
+ */
 @Directive()
-export abstract class Lancamento {
+export abstract class Lancamento<T> {
   private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  /** Lançamento em edição. Na rota de lançar não vem nada. */
+  readonly original = input<T | null>();
+  /** Edição gravada, com o texto da confirmação. */
+  readonly salvo = output<string>();
+  readonly cancelado = output();
+  protected readonly editando = computed(() => !!this.original());
 
   protected abstract readonly envio: Envio;
   protected readonly confirmacao = signal('');
@@ -48,10 +67,10 @@ export abstract class Lancamento {
   }
 
   /** Envia se tudo pôde ser lido; `aoLancar` limpa o formulário e devolve o texto da confirmação. */
-  protected lancar<T>(
+  protected lancar<R>(
     leitura: Leitura,
-    chamada: () => Observable<T>,
-    aoLancar: (resposta: T) => string,
+    chamada: () => Observable<R>,
+    aoLancar: (resposta: R) => string,
   ): void {
     if (this.envio.enviando()) {
       return;
@@ -63,7 +82,12 @@ export abstract class Lancamento {
       return;
     }
     this.envio.enviar(chamada(), (resposta) => {
-      this.confirmacao.set(aoLancar(resposta));
+      const texto = aoLancar(resposta);
+      if (this.editando()) {
+        this.salvo.emit(texto);
+        return;
+      }
+      this.confirmacao.set(texto);
       this.elemento.querySelector<HTMLElement>('input')?.focus();
     });
   }
@@ -74,9 +98,7 @@ export class Opcoes<T> {
   readonly valor = signal<T | null>(null);
   readonly erro = signal('');
 
-  constructor(private readonly buscar: () => Observable<T>) {
-    this.carregar();
-  }
+  constructor(private readonly buscar: () => Observable<T>) {}
 
   carregar(): void {
     this.erro.set('');
