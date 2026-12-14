@@ -270,12 +270,15 @@ Quando o código pedia algo que os documentos não previam, o documento era atua
 - Os blocos de CARTÃO da planilha vão para a categoria Extras. PREVIDÊNCIA vira Previdência & Seguros, ABASTECIMENTOS vira Veículos e MERCADO vira Alimentação.
 - Linha ligada a uma categoria, cartão ou cofrinho desativado é ignorada. Depois de reativar, importe de novo.
 
+
 ## Neste processo eu aprendi
 
-> **Asafe: escreva aqui, com as suas palavras, o que você aprendeu.**
-
-Perguntas para ajudar:
-
-1. O que mudou ao escrever a especificação antes do código?
-2. O que você faria diferente se começasse de novo?
-3. O que você aprendeu sobre testar?
+- **Como funciona o Spec Driven Development (SDD).** Aprendi a elaborar e a usar os quatro documentos que guiam o projeto: a *constitution* (as regras que valem para tudo), a *spec* (o que o sistema deve fazer e como saber se está certo), o *plan* (as decisões técnicas e o desenho da solução) e as *tasks* (o trabalho dividido em tarefas pequenas, em ordem). Cada documento tem uma função, e juntos deixam o projeto claro antes de escrever qualquer código.
+- **Registrar primeiro na documentação, depois no código.** Toda mudança de regra ou de decisão é anotada antes na documentação e só depois vai para o código. Assim o código segue o que foi decidido, e a documentação não fica desatualizada.
+- **Revisar e tomar as decisões pertinentes ao projeto.** Em cada etapa, li o que foi entregue, conferi com a spec e decidi o que aprovar, o que corrigir e o que deixar para depois. Aprendi que a decisão final é de quem conduz o projeto, e que cada decisão importante precisa ficar registrada.
+- **Testes ligados aos critérios de aceite.** Cada critério da spec tem um teste com o identificador no nome, e um script confere se todos existem e passam.
+- **Regra no lugar certo.** As regras de negócio ficam na API, e a tela só mostra o que ela devolve.
+- **Revisar o trabalho da IA.** Aprendi a conferir cada entrega contra a spec, a refazer as contas à mão e a pedir correção quando algo não bate.
+- **Usar o MariaDB em um projeto.** Aprendi a criar os bancos e o usuário, configurar a conexão sem colocar a senha no repositório e aplicar as migrations.
+- **O fluxo entre front, back e banco.** Consolidei o entendimento de como uma informação percorre o sistema: da tela em Angular para a API em .NET e para o banco, e o caminho de volta.
+- **Como projetar um sistema fullstack.** Aprendi a pensar o sistema inteiro, dividindo em camadas e em tarefas, antes de começar a construir.
