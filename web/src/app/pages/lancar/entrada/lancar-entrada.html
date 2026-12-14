@@ -1,0 +1,41 @@
+<h2>Lançar entrada</h2>
+
+<p class="sucesso confirmacao" role="status">{{ confirmacao() }}</p>
+
+<form class="cartao formulario" [formGroup]="form" (ngSubmit)="salvar()">
+  @if (envio.mensagem()) {
+    <p class="aviso erro" role="alert" tabindex="-1" appFocoInicial>{{ envio.mensagem() }}</p>
+  }
+  <app-campo rotulo="Valor (R$)" [erro]="envio.erros()['valor']">
+    <input formControlName="valor" inputmode="decimal" autocomplete="off" appFocoInicial />
+  </app-campo>
+  <app-campo rotulo="Tipo" [erro]="envio.erros()['tipo']">
+    <select formControlName="tipo">
+      <option [ngValue]="null">Escolha…</option>
+      @for (tipo of tipos; track tipo.valor) {
+        <option [ngValue]="tipo.valor">{{ tipo.nome }}</option>
+      }
+    </select>
+  </app-campo>
+  <app-campo
+    rotulo="Quem recebe"
+    ajuda="O dinheiro entra na conta dessa pessoa."
+    [erro]="envio.erros()['pessoa']"
+  >
+    <select formControlName="pessoa">
+      <option [ngValue]="null">Escolha…</option>
+      @for (pessoa of pessoas; track pessoa.valor) {
+        <option [ngValue]="pessoa.valor">{{ pessoa.nome }}</option>
+      }
+    </select>
+  </app-campo>
+  <app-campo rotulo="Descrição (opcional)" [erro]="envio.erros()['descricao']">
+    <input formControlName="descricao" autocomplete="off" />
+  </app-campo>
+  <app-campo rotulo="Data" ajuda="dd/mm/aaaa" [erro]="envio.erros()['data']">
+    <input formControlName="data" inputmode="numeric" autocomplete="off" />
+  </app-campo>
+  <div class="acoes">
+    <button class="botao" type="submit" [disabled]="envio.enviando()">Lançar entrada</button>
+  </div>
+</form>

@@ -1,0 +1,111 @@
+<h2>Lançar saída</h2>
+
+<p class="sucesso confirmacao" role="status">{{ confirmacao() }}</p>
+
+@if (opcoes.erro()) {
+  <p class="aviso erro" role="alert">{{ opcoes.erro() }}</p>
+  <button class="botao" type="button" (click)="opcoes.carregar()">Tentar de novo</button>
+} @else if (opcoes.valor(); as listas) {
+  <form class="cartao formulario" [formGroup]="form" (ngSubmit)="salvar()">
+    @if (envio.mensagem()) {
+      <p class="aviso erro" role="alert" tabindex="-1" appFocoInicial>{{ envio.mensagem() }}</p>
+    }
+    <app-campo [rotulo]="rotuloDoValor" [erro]="envio.erros()['valor']">
+      <input formControlName="valor" inputmode="decimal" autocomplete="off" appFocoInicial />
+    </app-campo>
+    <app-campo rotulo="Descrição" [erro]="envio.erros()['descricao']">
+      <input formControlName="descricao" autocomplete="off" />
+    </app-campo>
+    <app-campo rotulo="Categoria" [erro]="envio.erros()['categoriaId']">
+      <select formControlName="categoriaId">
+        <option [ngValue]="null">Escolha…</option>
+        @for (categoria of listas.categorias; track categoria.id) {
+          <option [ngValue]="categoria.id">{{ categoria.nome }}</option>
+        }
+      </select>
+    </app-campo>
+    <app-campo
+      rotulo="Forma de pagamento"
+      [erro]="envio.erros()['forma'] ?? envio.erros()['pessoa'] ?? envio.erros()['cofrinhoId']"
+    >
+      <select formControlName="forma">
+        <option [ngValue]="null">Escolha…</option>
+        @for (forma of formas; track forma.nome) {
+          <option [ngValue]="forma">{{ forma.nome }}</option>
+        }
+        @if (listas.cofrinhos.length > 0) {
+          <optgroup label="Cofrinhos">
+            @for (forma of listas.cofrinhos; track forma.cofrinho?.id) {
+              <option [ngValue]="forma">{{ forma.nome }}</option>
+            }
+          </optgroup>
+        }
+      </select>
+    </app-campo>
+    @if (ehCredito) {
+      <app-campo rotulo="Cartão" [erro]="envio.erros()['cartaoId']">
+        <select formControlName="cartaoId">
+          <option [ngValue]="null">Escolha…</option>
+          @for (cartao of listas.cartoes; track cartao.id) {
+            <option [ngValue]="cartao.id">
+              {{ cartao.nome }} ({{ nomeDaPessoa(cartao.pessoa) }})
+            </option>
+          }
+        </select>
+      </app-campo>
+      @if (listas.cartoes.length === 0) {
+        <p class="aviso">
+          Nenhum cartão cadastrado. <a routerLink="/cadastros/cartoes">Cadastrar um cartão</a>
+        </p>
+      }
+    }
+    @if (ehCofrinhoCompartilhado) {
+      <app-campo rotulo="Quem pagou" [erro]="envio.erros()['pessoaCofrinho']">
+        <select formControlName="pessoaCofrinho">
+          <option [ngValue]="null">Escolha…</option>
+          @for (pessoa of pessoas; track pessoa.valor) {
+            <option [ngValue]="pessoa.valor">{{ pessoa.nome }}</option>
+          }
+        </select>
+      </app-campo>
+    }
+    <app-campo rotulo="Data" ajuda="dd/mm/aaaa" [erro]="envio.erros()['data']">
+      <input formControlName="data" inputmode="numeric" autocomplete="off" />
+    </app-campo>
+    <app-campo rotulo="Repetição">
+      <select formControlName="repeticao">
+        <option value="unica">Única</option>
+        <option value="recorrente">Recorrente (todo mês)</option>
+        <option value="parcelada">Parcelada</option>
+      </select>
+    </app-campo>
+    @if (repeticao === 'parcelada') {
+      <app-campo rotulo="Número de parcelas" [erro]="envio.erros()['parcelas']">
+        <input formControlName="parcelas" inputmode="numeric" autocomplete="off" />
+      </app-campo>
+    }
+    @if (repeticao !== 'unica') {
+      <app-campo
+        rotulo="Vencimento"
+        [ajuda]="ajudaDoVencimento"
+        [erro]="envio.erros()['vencimento']"
+      >
+        <input formControlName="vencimento" inputmode="numeric" autocomplete="off" />
+      </app-campo>
+    }
+    @if (repeticao === 'recorrente') {
+      <app-campo
+        rotulo="Último mês (opcional)"
+        ajuda="dd/mm/aaaa. Por enquanto são lançados os meses até dezembro do ano da data; os anos seguintes entram ao virar o ano."
+        [erro]="envio.erros()['recorrencia.fim']"
+      >
+        <input formControlName="fim" inputmode="numeric" autocomplete="off" />
+      </app-campo>
+    }
+    <div class="acoes">
+      <button class="botao" type="submit" [disabled]="envio.enviando()">Lançar saída</button>
+    </div>
+  </form>
+} @else {
+  <p>Carregando…</p>
+}

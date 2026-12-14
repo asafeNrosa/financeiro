@@ -123,6 +123,7 @@ a {
 
 input,
 select {
+  scroll-margin-top: 8rem;
   width: 100%;
   padding: 0.5rem 0.6rem;
   border: 1px solid var(--texto-suave);
@@ -172,4 +173,12 @@ tbody th {
 
 .formulario .sucesso:empty {
   margin-top: -1rem;
+}
+
+.confirmacao {
+  margin-bottom: 1rem;
+}
+
+.confirmacao:empty {
+  margin-bottom: 0;
 }

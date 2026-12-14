@@ -1,0 +1,88 @@
+import { Directive, ElementRef, afterRenderEffect, inject, signal } from '@angular/core';
+import { Observable } from 'rxjs';
+import { DATA_INVALIDA, lerData } from '../../core/datas';
+import { Envio, ErrosPorCampo, lerMensagem } from '../../core/envio';
+import { DINHEIRO_INVALIDO, INTEIRO_INVALIDO, lerDinheiro, lerInteiro } from '../../core/numeros';
+
+/** Lê os campos digitados e guarda os que não dá para converter (D-55). */
+export class Leitura {
+  readonly erros: ErrosPorCampo = {};
+
+  data(campo: string, texto: string): string | null {
+    return this.ler(campo, lerData(texto), DATA_INVALIDA);
+  }
+
+  dinheiro(campo: string, texto: string): number | null {
+    return this.ler(campo, lerDinheiro(texto), DINHEIRO_INVALIDO);
+  }
+
+  inteiro(campo: string, texto: string): number | null {
+    return this.ler(campo, lerInteiro(texto), INTEIRO_INVALIDO);
+  }
+
+  private ler<T>(campo: string, lido: T | null | undefined, mensagem: string): T | null {
+    if (lido === undefined) {
+      this.erros[campo] = mensagem;
+      return null;
+    }
+    return lido;
+  }
+}
+
+/** O que os quatro formulários de lançamento têm em comum: envio, confirmação e foco (D-56). */
+@Directive()
+export abstract class Lancamento {
+  private readonly elemento = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
+
+  protected abstract readonly envio: Envio;
+  protected readonly confirmacao = signal('');
+
+  constructor() {
+    // Com erro de campo, leva o foco ao primeiro; o aviso do topo (422) se foca sozinho.
+    afterRenderEffect(() => {
+      if (Object.keys(this.envio.erros()).length > 0 && !this.envio.mensagem()) {
+        const campo = this.elemento.querySelector('app-campo .erro')?.closest('label');
+        campo?.querySelector<HTMLElement>('input, select')?.focus();
+      }
+    });
+  }
+
+  /** Envia se tudo pôde ser lido; `aoLancar` limpa o formulário e devolve o texto da confirmação. */
+  protected lancar<T>(
+    leitura: Leitura,
+    chamada: () => Observable<T>,
+    aoLancar: (resposta: T) => string,
+  ): void {
+    if (this.envio.enviando()) {
+      return;
+    }
+    this.confirmacao.set('');
+    if (Object.keys(leitura.erros).length > 0) {
+      this.envio.limpar();
+      this.envio.erros.set(leitura.erros);
+      return;
+    }
+    this.envio.enviar(chamada(), (resposta) => {
+      this.confirmacao.set(aoLancar(resposta));
+      this.elemento.querySelector<HTMLElement>('input')?.focus();
+    });
+  }
+}
+
+/** Opções que vêm da API (categorias, cartões, cofrinhos), com a falha ao carregar. */
+export class Opcoes<T> {
+  readonly valor = signal<T | null>(null);
+  readonly erro = signal('');
+
+  constructor(private readonly buscar: () => Observable<T>) {
+    this.carregar();
+  }
+
+  carregar(): void {
+    this.erro.set('');
+    this.buscar().subscribe({
+      next: (valor) => this.valor.set(valor),
+      error: (erro: unknown) => this.erro.set(lerMensagem(erro)),
+    });
+  }
+}

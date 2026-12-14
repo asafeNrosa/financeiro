@@ -7,7 +7,8 @@ export const PESSOAS = [
   { valor: 1, nome: 'Ari' },
   { valor: 2, nome: 'Asafe' },
 ];
-export const TITULARES = [...PESSOAS, { valor: 3, nome: 'Compartilhado' }];
+export const COMPARTILHADO = 3;
+export const TITULARES = [...PESSOAS, { valor: COMPARTILHADO, nome: 'Compartilhado' }];
 
 export interface Categoria {
   id: number;
@@ -40,8 +41,12 @@ export interface Configuracao {
   saldoInicialContaAsafe: number;
 }
 
+export function nomeDaPessoa(pessoa: number): string {
+  return PESSOAS.find((opcao) => opcao.valor === pessoa)?.nome ?? '';
+}
+
 /** Corpo enviado à API: campo em branco vai nulo, e quem recusa é a API (D-55). */
-type Corpo<T> = { [K in keyof T]: T[K] | null };
+export type Corpo<T> = { [K in keyof T]: T[K] | null };
 export type CartaoRequest = Corpo<Omit<Cartao, 'id' | 'ativo'>>;
 export type EditarCofrinhoRequest = Corpo<Omit<Cofrinho, 'id' | 'ativo' | 'saldoInicial'>>;
 export type CriarCofrinhoRequest = Corpo<Omit<Cofrinho, 'id' | 'ativo'>>;
@@ -54,6 +59,11 @@ export class CadastrosApi {
 
   listarCategorias(): Observable<Categoria[]> {
     return this.http.get<Categoria[]>('/api/categorias');
+  }
+
+  /** B-05: as que podem ser usadas em lançamentos novos. */
+  listarCategoriasAtivas(): Observable<Categoria[]> {
+    return this.http.get<Categoria[]>('/api/categorias?ativas=true');
   }
 
   criarCategoria(nome: string): Observable<Categoria> {

@@ -34,3 +34,10 @@ export function lerDinheiro(texto: string): Digitado {
 export function escreverDinheiro(valor: number): string {
   return formatoDeDinheiro.format(valor);
 }
+
+const formatoDeReais = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' });
+
+/** Valor da API para mostrar em uma frase, como R$ 1.234,56. */
+export function escreverReais(valor: number): string {
+  return formatoDeReais.format(valor);
+}

@@ -2,17 +2,24 @@ import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { Type } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { formatoBrasileiro } from './app.config';
 
 /** Abre uma tela com a API simulada e devolve o que os testes usam para agir como a pessoa. */
 export function abrirTela<T>(componente: Type<T>) {
   TestBed.configureTestingModule({
-    providers: [...formatoBrasileiro, provideHttpClient(), provideHttpClientTesting()],
+    providers: [
+      ...formatoBrasileiro,
+      provideRouter([]),
+      provideHttpClient(),
+      provideHttpClientTesting(),
+    ],
   });
   const http = TestBed.inject(HttpTestingController);
   const fixture = TestBed.createComponent(componente);
-  fixture.detectChanges();
   const tela = fixture.nativeElement as HTMLElement;
+  document.body.appendChild(tela); // sem isso, o foco não funciona
+  fixture.detectChanges();
 
   const textoDe = (elemento: Element | null | undefined) =>
     (elemento?.textContent ?? '').replace(/\s+/g, ' ').trim();
@@ -38,6 +45,14 @@ export function abrirTela<T>(componente: Type<T>) {
     existeCampo: (rotulo: string) =>
       [...tela.querySelectorAll('.rotulo')].some((item) => textoDe(item) === rotulo),
     valor: (rotulo: string) => campo(rotulo).querySelector('input')!.value,
+    escolhido: (rotulo: string) =>
+      textoDe(campo(rotulo).querySelector('select')!.selectedOptions[0]),
+    /** Rótulo do campo com o foco, ou o texto do elemento focado. */
+    foco: () =>
+      textoDe(
+        document.activeElement?.closest('label')?.querySelector('.rotulo') ??
+          document.activeElement,
+      ),
     erro: (rotulo: string) => textoDe(campo(rotulo).querySelector('[role="alert"]')),
     aviso: () => textoDe(tela.querySelector('.aviso.erro')),
     /** Texto das células da linha, separadas por espaço; vazio se a linha não existe. */
@@ -59,6 +74,7 @@ export function abrirTela<T>(componente: Type<T>) {
       const select = campo(rotulo).querySelector('select')!;
       select.selectedIndex = [...select.options].findIndex((item) => textoDe(item) === opcao);
       select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
     },
     clicar: (nome: string) => {
       const alvo = botao(nome);
