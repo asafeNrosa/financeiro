@@ -75,6 +75,7 @@
           <th scope="col">Titular</th>
           <th scope="col" class="numero">Saldo inicial</th>
           <th scope="col" class="numero">Meta</th>
+          <th scope="col" class="numero">Saldo atual</th>
           <th scope="col">Ações</th>
         </tr>
       </thead>
@@ -95,6 +96,9 @@
               {{ cofrinho.saldoInicial | currency }}
             </td>
             <td class="numero" data-rotulo="Meta">{{ cofrinho.meta | currency }}</td>
+            <td class="numero" data-rotulo="Saldo atual">
+              <app-saldo-do-cofrinho [cofrinho]="cofrinho" />
+            </td>
             <td>
               <div class="acoes">
                 <button
@@ -141,7 +145,7 @@
           </tr>
           @if (linhaAberta(cofrinho.id); as acao) {
             <tr>
-              <td colspan="5">
+              <td colspan="6">
                 @if (acao === 'reativar') {
                   <!-- Sem pergunta: a linha só abre para mostrar a recusa (D-68). -->
                   <app-confirmacao
@@ -186,7 +190,7 @@
           }
         } @empty {
           <tr>
-            <td colspan="5">Nenhum cofrinho cadastrado.</td>
+            <td colspan="6">Nenhum cofrinho cadastrado.</td>
           </tr>
         }
       </tbody>

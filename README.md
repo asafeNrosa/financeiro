@@ -215,7 +215,7 @@ Quando o código pedia algo que os documentos não previam, o documento era atua
 - **Fundação**: projetos separados em camadas, relógio controlável nos testes e erros padronizados em português.
 - **Domínio**: cálculo de saldos, faturas, séries de lançamentos, alertas e indicadores do painel, e o bloqueio de lançamentos que deixariam o saldo negativo. Compras no crédito e contas em série não são bloqueadas, só alertadas.
 - **Persistência**: MariaDB com migrations. Saldos nunca são gravados; são sempre calculados a partir dos lançamentos.
-- **Cadastros**: categorias, cofrinhos, cartões e saldo inicial. Categorias e cofrinhos podem ser desativados e depois reativados, sem mudar nenhum saldo.
+- **Cadastros**: categorias, cofrinhos, cartões e saldo inicial. Categorias e cofrinhos podem ser desativados e depois reativados, sem mudar nenhum saldo. A lista de cofrinhos mostra o saldo atual e o percentual da meta de cada um.
 - **Movimentos**: entradas, saídas únicas, recorrentes e parceladas, depósitos, transferências e faturas, com edição e exclusão dos lançamentos e marcação de contas e faturas como pagas.
 - **Painel e alertas**: sete indicadores, sete gráficos e o detalhamento por item, com filtros, e avisos de conta vencida, conta que vence em até 3 dias e saldo negativo.
 - **Virada de ano**: estende as contas recorrentes ao ano novo, sem duplicar se for repetida.
@@ -237,7 +237,6 @@ Quando o código pedia algo que os documentos não previam, o documento era atua
 - Categoria não pode ser excluída, só desativada.
 - O nome de um item desativado continua ocupado para um cadastro novo. Para voltar a usá-lo, reative o item.
 - O saldo inicial de um cofrinho só é informado ao criá-lo ou pela importação.
-- A lista de cofrinhos mostra o saldo inicial e a meta. O saldo de cada um aparece mês a mês no painel, e o percentual da meta é calculado só pela API, sem tela.
 
 **Lançamentos e contas**
 

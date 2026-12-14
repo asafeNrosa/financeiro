@@ -25,7 +25,7 @@ export function escreverData(iso: string): string {
   return iso.split('-').reverse().join('/');
 }
 
-/** Dia de hoje em dd/MM/aaaa no fuso do casal (C-11). Só sugestão de digitação (D-56). */
+/** Dia de hoje em dd/MM/aaaa no fuso do casal (C-11). Sugestão de digitação (D-56) e data dos saldos atuais (D-69). */
 export function hoje(): string {
   return new Intl.DateTimeFormat('pt-BR', {
     timeZone: 'America/Sao_Paulo',

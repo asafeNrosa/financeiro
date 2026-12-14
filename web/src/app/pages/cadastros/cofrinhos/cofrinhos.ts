@@ -9,11 +9,20 @@ import { Confirmacao } from '../../../shared/confirmacao';
 import { FocoInicial } from '../../../shared/foco-inicial';
 import { AvisosDaLista } from '../../../shared/avisos-da-lista';
 import { ListaDeCadastro } from '../lista-de-cadastro';
+import { SaldoDoCofrinho } from './saldo-do-cofrinho';
 
 /** RF-03 e B-04: criar, editar, desativar, reativar e excluir cofrinhos. O saldo inicial só se informa ao criar (D-27). */
 @Component({
   selector: 'app-cofrinhos',
-  imports: [ReactiveFormsModule, CurrencyPipe, AvisosDaLista, Campo, Confirmacao, FocoInicial],
+  imports: [
+    ReactiveFormsModule,
+    CurrencyPipe,
+    AvisosDaLista,
+    Campo,
+    Confirmacao,
+    FocoInicial,
+    SaldoDoCofrinho,
+  ],
   templateUrl: './cofrinhos.html',
 })
 export class Cofrinhos extends ListaDeCadastro<Cofrinho> {

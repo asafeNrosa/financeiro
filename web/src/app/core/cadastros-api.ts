@@ -26,6 +26,14 @@ export interface Cofrinho {
   ativo: boolean;
 }
 
+/** `percentualMeta` é uma fração: 1 é 100% (RN-07). */
+export interface SaldoDoCofrinho {
+  cofrinhoId: number;
+  data: string;
+  saldo: number;
+  percentualMeta: number;
+}
+
 export interface Cartao {
   id: number;
   nome: string;
@@ -104,6 +112,11 @@ export class CadastrosApi {
 
   excluirCofrinho(id: number): Observable<void> {
     return this.http.delete<void>(`/api/cofrinhos/${id}`);
+  }
+
+  /** RN-06 e RN-07: saldo até a data (aaaa-MM-dd), que a API exige (D-27). */
+  obterSaldoDoCofrinho(id: number, data: string): Observable<SaldoDoCofrinho> {
+    return this.http.get<SaldoDoCofrinho>(`/api/cofrinhos/${id}/saldo`, { params: { data } });
   }
 
   listarCartoes(): Observable<Cartao[]> {
