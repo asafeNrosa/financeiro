@@ -58,9 +58,9 @@ Sucesso significa: com os mesmos dados da planilha, o sistema mostra os mesmos s
 ## 5. Requisitos funcionais
 
 **Cadastros**
-- RF-01. O sistema tem as categorias: Casa, Veículos, Financiamento, Renegociações, Previdência & Seguros, Assinaturas, Igreja, Missões, Lazer, Presentes, Extras, Saúde e Alimentação. (Abastecimentos faz parte de Veículos.) O usuário pode criar, renomear e desativar categorias.
+- RF-01. O sistema tem as categorias: Casa, Veículos, Financiamento, Renegociações, Previdência & Seguros, Assinaturas, Igreja, Missões, Lazer, Presentes, Extras, Saúde e Alimentação. (Abastecimentos faz parte de Veículos.) O usuário pode criar, renomear, desativar e **reativar** categorias (B-05).
 - RF-02. O sistema tem as formas de pagamento: PIX, Débito, Crédito, VR, VT, Dinheiro, Boleto / Débito automático e "A definir". PIX, Débito, Crédito, VR e VT existem **por pessoa** (por exemplo, "Crédito Ari").
-- RF-03. Cada **cofrinho** tem nome, titular (Ari, Asafe ou Compartilhado), objetivo, saldo inicial e meta. Cofrinhos iniciais (8), com os nomes da planilha: Cofrinho Ari - Dia a dia, Cofrinho Ari - Cartão e Cofrinho Ari - Guardado (titular Ari); Cofrinho Asafe - Carro e Cofrinho Asafe - Escondido (titular Asafe), com o titular dado pelo nome; e os 3 livres: Compartilhado 1 (titular Compartilhado), Cofrinho Nubank (titular Asafe) e Cofrinho Compartilhado 2 (titular Compartilhado). Todos os cofrinhos, inclusive os iniciais, podem ser renomeados.
+- RF-03. Cada **cofrinho** tem nome, titular (Ari, Asafe ou Compartilhado), objetivo, saldo inicial e meta. Cofrinhos iniciais (8), com os nomes da planilha: Cofrinho Ari - Dia a dia, Cofrinho Ari - Cartão e Cofrinho Ari - Guardado (titular Ari); Cofrinho Asafe - Carro e Cofrinho Asafe - Escondido (titular Asafe), com o titular dado pelo nome; e os 3 livres: Compartilhado 1 (titular Compartilhado), Cofrinho Nubank (titular Asafe) e Cofrinho Compartilhado 2 (titular Compartilhado). Todos os cofrinhos, inclusive os iniciais, podem ser renomeados. Um cofrinho desativado pode ser **reativado** (B-04).
 - RF-04. Cada pessoa tem **saldo inicial** da conta, informado uma única vez, na data de início de uso (01/01/2027).
 - RF-05. Cada **cartão de crédito** pertence a uma pessoa e tem nome, **dia de fechamento** e **dia de vencimento** da fatura. O usuário pode cadastrar e editar o seu cartão. Um cartão sem os dois dias preenchidos usa a regra de compatibilidade da RN-08.
 
@@ -113,8 +113,8 @@ Sucesso significa: com os mesmos dados da planilha, o sistema mostra os mesmos s
 - B-01. Saldo de conta ou de cofrinho **negativo** aparece destacado como alerta e bloqueia novos lançamentos, conforme a RN-19.
 - B-02. Parcelas que passam de dezembro são geradas **também nos anos seguintes**, no mês correto de cada uma.
 - B-03. Valor zero ou negativo em um lançamento é **recusado**.
-- B-04. Excluir um cofrinho com saldo ou com lançamentos é **recusado**; só é permitido desativar.
-- B-05. Desativar uma categoria não altera lançamentos antigos, mas ela deixa de aparecer para novos lançamentos.
+- B-04. Excluir um cofrinho com saldo ou com lançamentos é **recusado**; só é permitido desativar. Um cofrinho desativado pode ser **reativado**: volta a aparecer para novos lançamentos, com o mesmo nome, e nenhum saldo muda (saldos são calculados). Reativar um cofrinho que já está ativo não é erro e não muda nada.
+- B-05. Desativar uma categoria não altera lançamentos antigos, mas ela deixa de aparecer para novos lançamentos. Uma categoria desativada pode ser **reativada**: volta a aparecer para novos lançamentos, com o mesmo nome, e nenhum saldo muda (saldos são calculados). Reativar uma categoria que já está ativa não é erro e não muda nada. Cartão não entra nesta regra, porque não há desativação de cartão.
 - B-06. Excluir um lançamento parcelado ou recorrente pergunta se vale para **só este mês** ou para **este e os próximos**.
 - B-07. Transferência de uma pessoa para ela mesma é recusada.
 - B-08. Filtros que resultam em zero lançamentos mostram valores zerados e não geram erro.
@@ -168,6 +168,7 @@ Formato Dado / Quando / Então. Cada critério vira teste automatizado (constitu
 - **CA-27** (B-02). *Dado* uma compra parcelada em 12 parcelas de R$ 300,00 a partir de outubro de 2027, *então* existem parcelas de outubro a dezembro de 2027 e de janeiro a setembro de 2028.
 - **CA-28** (B-12). *Dado* uma conta fixa com forma "A definir", *quando* o usuário tenta marcá-la como paga, *então* o sistema recusa e pede para definir a forma de pagamento.
 - **CA-29** (RN-16). *Dado* o painel com o filtro de forma de pagamento (por exemplo, Boleto), *então* o Disponível, o Reservado e o Patrimônio total não mudam em relação ao painel sem esse filtro, e o Comprometido considera só as dívidas naquela forma de pagamento.
+- **CA-30** (RF-01, RF-03, B-04, B-05). *Dado* uma categoria ou um cofrinho desativado, *quando* o usuário o reativa, *então* ele volta a ser oferecido para novos lançamentos, e os saldos e o patrimônio não mudam com a reativação.
 
 ## 10. Clarificação — decisões tomadas
 
