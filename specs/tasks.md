@@ -118,6 +118,7 @@ Ao terminar cada tarefa: compila sem erros e sem warnings, todos os testes passa
 | ID | Tarefa | Origem | Depende de | Concluída quando | Status |
 |---|---|---|---|---|---|
 | T-49 | Conferir que todos os critérios CA-01 a CA-29 têm teste com o identificador no nome | C-16 | T-39 | Script ou checklist lista os 29 critérios, cada um com ao menos um teste passando | ✔ |
+| T-49a | Robustez: valor acima do máximo e JSON com tipo errado devolvem 400 (não 500); as telas preservam a confirmação do envio mesmo se a pessoa tentar sair durante a gravação | C-15, C-10, D-19, D-29 | T-49 | Teste: valor acima do máximo devolve 400 com ProblemDetails em qualquer ambiente; JSON com tipo errado devolve 400 também em Development; no front, sair de Lançar, Contas e faturas, Cadastros, Virar o ano ou Importar durante um envio é bloqueado como em Lançamentos | ☐ |
 | T-50 | README com como rodar (criar os bancos no MariaDB, API, Angular), aviso de que não há login e do uso só em rede privada, e as seções "O que foi implementado" e "Neste processo eu aprendi". **Notas a incluir**: lançamento importado e depois excluído pelo app volta a ser criado se a planilha for importada de novo (D-53) | C-29, C-18 | T-49 | Outra pessoa consegue subir o sistema só pelo README; build sem warnings e todos os testes passando | ☐ |
 
 ## Mapa de cobertura dos critérios de aceite
