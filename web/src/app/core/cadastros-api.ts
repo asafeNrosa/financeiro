@@ -1,0 +1,110 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import { Observable } from 'rxjs';
+
+/** Números dos enums da API (`Pessoa` e `TitularCofrinho`). */
+export const PESSOAS = [
+  { valor: 1, nome: 'Ari' },
+  { valor: 2, nome: 'Asafe' },
+];
+export const TITULARES = [...PESSOAS, { valor: 3, nome: 'Compartilhado' }];
+
+export interface Categoria {
+  id: number;
+  nome: string;
+  ativa: boolean;
+}
+
+export interface Cofrinho {
+  id: number;
+  nome: string;
+  titular: number;
+  objetivo: string | null;
+  saldoInicial: number;
+  meta: number;
+  ativo: boolean;
+}
+
+export interface Cartao {
+  id: number;
+  nome: string;
+  pessoa: number;
+  diaFechamento: number | null;
+  diaVencimento: number | null;
+  ativo: boolean;
+}
+
+export interface Configuracao {
+  anoInicial: number;
+  saldoInicialContaAri: number;
+  saldoInicialContaAsafe: number;
+}
+
+/** Corpo enviado à API: campo em branco vai nulo, e quem recusa é a API (D-55). */
+type Corpo<T> = { [K in keyof T]: T[K] | null };
+export type CartaoRequest = Corpo<Omit<Cartao, 'id' | 'ativo'>>;
+export type EditarCofrinhoRequest = Corpo<Omit<Cofrinho, 'id' | 'ativo' | 'saldoInicial'>>;
+export type CriarCofrinhoRequest = Corpo<Omit<Cofrinho, 'id' | 'ativo'>>;
+export type ConfiguracaoRequest = Corpo<Configuracao>;
+
+/** Endpoints de cadastros (seção 5 do plano). */
+@Injectable({ providedIn: 'root' })
+export class CadastrosApi {
+  private readonly http = inject(HttpClient);
+
+  listarCategorias(): Observable<Categoria[]> {
+    return this.http.get<Categoria[]>('/api/categorias');
+  }
+
+  criarCategoria(nome: string): Observable<Categoria> {
+    return this.http.post<Categoria>('/api/categorias', { nome });
+  }
+
+  renomearCategoria(id: number, nome: string): Observable<Categoria> {
+    return this.http.put<Categoria>(`/api/categorias/${id}`, { nome });
+  }
+
+  desativarCategoria(id: number): Observable<void> {
+    return this.http.post<void>(`/api/categorias/${id}/desativar`, null);
+  }
+
+  listarCofrinhos(): Observable<Cofrinho[]> {
+    return this.http.get<Cofrinho[]>('/api/cofrinhos');
+  }
+
+  criarCofrinho(corpo: CriarCofrinhoRequest): Observable<Cofrinho> {
+    return this.http.post<Cofrinho>('/api/cofrinhos', corpo);
+  }
+
+  editarCofrinho(id: number, corpo: EditarCofrinhoRequest): Observable<Cofrinho> {
+    return this.http.put<Cofrinho>(`/api/cofrinhos/${id}`, corpo);
+  }
+
+  desativarCofrinho(id: number): Observable<void> {
+    return this.http.post<void>(`/api/cofrinhos/${id}/desativar`, null);
+  }
+
+  excluirCofrinho(id: number): Observable<void> {
+    return this.http.delete<void>(`/api/cofrinhos/${id}`);
+  }
+
+  listarCartoes(): Observable<Cartao[]> {
+    return this.http.get<Cartao[]>('/api/cartoes');
+  }
+
+  criarCartao(corpo: CartaoRequest): Observable<Cartao> {
+    return this.http.post<Cartao>('/api/cartoes', corpo);
+  }
+
+  editarCartao(id: number, corpo: CartaoRequest): Observable<Cartao> {
+    return this.http.put<Cartao>(`/api/cartoes/${id}`, corpo);
+  }
+
+  obterConfiguracao(): Observable<Configuracao> {
+    return this.http.get<Configuracao>('/api/configuracao');
+  }
+
+  informarConfiguracao(corpo: ConfiguracaoRequest): Observable<Configuracao> {
+    return this.http.put<Configuracao>('/api/configuracao', corpo);
+  }
+}

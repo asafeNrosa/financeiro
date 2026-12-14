@@ -17,7 +17,11 @@ export const routes: Routes = [
   emConstrucao('painel', 'Painel'),
   emConstrucao('lancar', 'Lançar'),
   emConstrucao('contas', 'Contas e faturas'),
-  emConstrucao('cadastros', 'Cadastros'),
+  {
+    path: 'cadastros',
+    loadChildren: () =>
+      import('./pages/cadastros/cadastros.routes').then((arquivo) => arquivo.cadastrosRoutes),
+  },
   emConstrucao('virar-ano', 'Virar o ano'),
   emConstrucao('importar', 'Importar planilha'),
   { path: '**', redirectTo: '' },

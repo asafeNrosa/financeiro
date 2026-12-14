@@ -1,0 +1,177 @@
+<h2>Cofrinhos</h2>
+
+@if (formularioAberto()) {
+  <form class="cartao formulario" [formGroup]="form" (ngSubmit)="salvar()">
+    <h3>{{ editando() ? 'Editar cofrinho' : 'Novo cofrinho' }}</h3>
+    @if (envio.mensagem()) {
+      <p class="aviso erro" role="alert">{{ envio.mensagem() }}</p>
+    }
+    <app-campo rotulo="Nome" [erro]="envio.erros()['nome']">
+      <input formControlName="nome" autocomplete="off" appFocoInicial />
+    </app-campo>
+    <app-campo rotulo="Titular" [erro]="envio.erros()['titular']">
+      <select formControlName="titular">
+        <option [ngValue]="null">Escolha…</option>
+        @for (titular of titulares; track titular.valor) {
+          <option [ngValue]="titular.valor">{{ titular.nome }}</option>
+        }
+      </select>
+    </app-campo>
+    <app-campo rotulo="Objetivo (opcional)" [erro]="envio.erros()['objetivo']">
+      <input formControlName="objetivo" autocomplete="off" />
+    </app-campo>
+    @if (editando(); as cofrinho) {
+      <p class="aviso">
+        Saldo inicial: {{ cofrinho.saldoInicial | currency }}. Ele não pode ser mudado depois que o
+        cofrinho é criado.
+      </p>
+    } @else {
+      <app-campo
+        rotulo="Saldo inicial (R$)"
+        ajuda="Não pode ser mudado depois."
+        [erro]="envio.erros()['saldoInicial']"
+      >
+        <input formControlName="saldoInicial" inputmode="decimal" autocomplete="off" />
+      </app-campo>
+    }
+    <app-campo
+      rotulo="Meta (R$)"
+      ajuda="Use 0 se ainda não houver meta."
+      [erro]="envio.erros()['meta']"
+    >
+      <input formControlName="meta" inputmode="decimal" autocomplete="off" />
+    </app-campo>
+    <div class="acoes">
+      <button class="botao" type="submit" [disabled]="envio.enviando()">Salvar</button>
+      <button
+        class="botao secundario"
+        type="button"
+        [disabled]="envio.enviando()"
+        (click)="fecharFormulario()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+} @else {
+  <button class="botao" type="button" [disabled]="ocupado()" (click)="abrirFormulario(null)">
+    Novo cofrinho
+  </button>
+}
+
+<app-avisos-da-lista
+  [sucesso]="sucesso()"
+  [erro]="erroDaLista()"
+  [carregando]="itens() === null"
+  (tentarDeNovo)="carregar()"
+/>
+
+@if (itens(); as cofrinhos) {
+  <div class="cartao tabela">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Titular</th>
+          <th scope="col" class="numero">Saldo inicial</th>
+          <th scope="col" class="numero">Meta</th>
+          <th scope="col">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (cofrinho of cofrinhos; track cofrinho.id) {
+          <tr>
+            <th scope="row">
+              {{ cofrinho.nome }}
+              @if (!cofrinho.ativo) {
+                <span class="etiqueta">Desativado</span>
+              }
+              @if (cofrinho.objetivo) {
+                <br /><small>{{ cofrinho.objetivo }}</small>
+              }
+            </th>
+            <td>{{ nomeDoTitular(cofrinho.titular) }}</td>
+            <td class="numero">{{ cofrinho.saldoInicial | currency }}</td>
+            <td class="numero">{{ cofrinho.meta | currency }}</td>
+            <td>
+              <div class="acoes">
+                <button
+                  class="botao secundario"
+                  type="button"
+                  [attr.aria-label]="'Editar ' + cofrinho.nome"
+                  [disabled]="ocupado()"
+                  (click)="abrirFormulario(cofrinho)"
+                >
+                  Editar
+                </button>
+                @if (cofrinho.ativo) {
+                  <button
+                    class="botao secundario"
+                    type="button"
+                    [attr.aria-label]="'Desativar ' + cofrinho.nome"
+                    [disabled]="ocupado()"
+                    (click)="pedirConfirmacao(cofrinho.id, 'desativar')"
+                  >
+                    Desativar
+                  </button>
+                }
+                <button
+                  class="botao secundario"
+                  type="button"
+                  [attr.aria-label]="'Excluir ' + cofrinho.nome"
+                  [disabled]="ocupado()"
+                  (click)="pedirConfirmacao(cofrinho.id, 'excluir')"
+                >
+                  Excluir
+                </button>
+              </div>
+            </td>
+          </tr>
+          @if (confirmando(); as pedido) {
+            @if (pedido.id === cofrinho.id) {
+              <tr>
+                <td colspan="5">
+                  @if (pedido.acao === 'excluir') {
+                    <app-confirmacao
+                      [pergunta]="'Excluir o cofrinho &quot;' + cofrinho.nome + '&quot;?'"
+                      acao="Excluir"
+                      [envio]="envioDaAcao"
+                      (confirmar)="excluir(cofrinho)"
+                      (cancelar)="confirmando.set(null)"
+                    >
+                      @if (envioDaAcao.mensagem() && cofrinho.ativo) {
+                        <button
+                          class="botao"
+                          type="button"
+                          (click)="pedirConfirmacao(cofrinho.id, 'desativar')"
+                        >
+                          Desativar em vez de excluir
+                        </button>
+                      }
+                    </app-confirmacao>
+                  } @else {
+                    <app-confirmacao
+                      [pergunta]="
+                        'Desativar o cofrinho &quot;' +
+                        cofrinho.nome +
+                        '&quot;? Os lançamentos antigos continuam, mas ele não aceitará novos, e o sistema ainda não permite reativar.'
+                      "
+                      acao="Desativar"
+                      [envio]="envioDaAcao"
+                      (confirmar)="desativar(cofrinho)"
+                      (cancelar)="confirmando.set(null)"
+                    />
+                  }
+                </td>
+              </tr>
+            }
+          }
+        } @empty {
+          <tr>
+            <td colspan="5">Nenhum cofrinho cadastrado.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

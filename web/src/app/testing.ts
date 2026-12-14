@@ -1,0 +1,97 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Type } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { formatoBrasileiro } from './app.config';
+
+/** Abre uma tela com a API simulada e devolve o que os testes usam para agir como a pessoa. */
+export function abrirTela<T>(componente: Type<T>) {
+  TestBed.configureTestingModule({
+    providers: [...formatoBrasileiro, provideHttpClient(), provideHttpClientTesting()],
+  });
+  const http = TestBed.inject(HttpTestingController);
+  const fixture = TestBed.createComponent(componente);
+  fixture.detectChanges();
+  const tela = fixture.nativeElement as HTMLElement;
+
+  const textoDe = (elemento: Element | null | undefined) =>
+    (elemento?.textContent ?? '').replace(/\s+/g, ' ').trim();
+
+  const campo = (rotulo: string) => {
+    const label = [...tela.querySelectorAll('label')].find(
+      (item) => textoDe(item.querySelector('.rotulo')) === rotulo,
+    );
+    if (!label) {
+      throw new Error(`Campo "${rotulo}" não está na tela.`);
+    }
+    return label;
+  };
+
+  const botao = (nome: string) =>
+    [...tela.querySelectorAll('button')].find(
+      (item) => (item.getAttribute('aria-label') ?? textoDe(item)) === nome,
+    );
+
+  return {
+    http,
+    texto: () => textoDe(tela),
+    existeCampo: (rotulo: string) =>
+      [...tela.querySelectorAll('.rotulo')].some((item) => textoDe(item) === rotulo),
+    valor: (rotulo: string) => campo(rotulo).querySelector('input')!.value,
+    erro: (rotulo: string) => textoDe(campo(rotulo).querySelector('[role="alert"]')),
+    aviso: () => textoDe(tela.querySelector('.aviso.erro')),
+    /** Texto das células da linha, separadas por espaço; vazio se a linha não existe. */
+    linha: (nome: string) => {
+      const linha = [...tela.querySelectorAll('tbody tr')].find((tr) =>
+        textoDe(tr.querySelector('th')).startsWith(nome),
+      );
+      return [...(linha?.children ?? [])].map(textoDe).join(' ');
+    },
+    opcoes: (rotulo: string) =>
+      [...campo(rotulo).querySelectorAll('option')].map((opcao) => textoDe(opcao)),
+    botao,
+    digitar: (rotulo: string, valor: string) => {
+      const input = campo(rotulo).querySelector('input')!;
+      input.value = valor;
+      input.dispatchEvent(new Event('input'));
+    },
+    escolher: (rotulo: string, opcao: string) => {
+      const select = campo(rotulo).querySelector('select')!;
+      select.selectedIndex = [...select.options].findIndex((item) => textoDe(item) === opcao);
+      select.dispatchEvent(new Event('change'));
+    },
+    clicar: (nome: string) => {
+      const alvo = botao(nome);
+      if (!alvo || alvo.disabled) {
+        throw new Error(`Botão "${nome}" não está disponível.`);
+      }
+      alvo.click();
+      fixture.detectChanges();
+    },
+    /** Confere método e endereço, devolve a resposta simulada e o corpo que a tela enviou. */
+    responder: (metodo: string, url: string, resposta: object | null, status = 200): unknown => {
+      const chamada = http.expectOne({ method: metodo, url });
+      chamada.flush(resposta, { status, statusText: `HTTP ${status}` });
+      fixture.detectChanges();
+      return chamada.request.body;
+    },
+  };
+}
+
+/** Respostas de erro no formato da API (D-19). */
+export const erro400 = (campo: string, mensagem: string) => ({
+  title: 'Dados inválidos',
+  status: 400,
+  detail: mensagem,
+  errors: { [campo]: [mensagem] },
+});
+export const erro422 = (detail: string) => ({
+  title: 'Regra de negócio violada',
+  status: 422,
+  detail,
+});
+export const erro404 = (detail: string) => ({
+  title: 'Recurso não encontrado',
+  status: 404,
+  detail,
+});

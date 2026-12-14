@@ -1,0 +1,108 @@
+<h2>Categorias</h2>
+<p>
+  Uma categoria desativada continua nos lançamentos antigos, mas não aparece para lançamentos novos.
+</p>
+
+@if (formularioAberto()) {
+  <form class="cartao formulario" [formGroup]="form" (ngSubmit)="salvar()">
+    <h3>{{ editando() ? 'Renomear categoria' : 'Nova categoria' }}</h3>
+    @if (envio.mensagem()) {
+      <p class="aviso erro" role="alert">{{ envio.mensagem() }}</p>
+    }
+    <app-campo rotulo="Nome" [erro]="envio.erros()['nome']">
+      <input formControlName="nome" autocomplete="off" appFocoInicial />
+    </app-campo>
+    <div class="acoes">
+      <button class="botao" type="submit" [disabled]="envio.enviando()">Salvar</button>
+      <button
+        class="botao secundario"
+        type="button"
+        [disabled]="envio.enviando()"
+        (click)="fecharFormulario()"
+      >
+        Cancelar
+      </button>
+    </div>
+  </form>
+} @else {
+  <button class="botao" type="button" [disabled]="ocupado()" (click)="abrirFormulario(null)">
+    Nova categoria
+  </button>
+}
+
+<app-avisos-da-lista
+  [sucesso]="sucesso()"
+  [erro]="erroDaLista()"
+  [carregando]="itens() === null"
+  (tentarDeNovo)="carregar()"
+/>
+
+@if (itens(); as categorias) {
+  <div class="cartao tabela">
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Nome</th>
+          <th scope="col">Ações</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (categoria of categorias; track categoria.id) {
+          <tr>
+            <th scope="row">
+              {{ categoria.nome }}
+              @if (!categoria.ativa) {
+                <span class="etiqueta">Desativada</span>
+              }
+            </th>
+            <td>
+              <div class="acoes">
+                <button
+                  class="botao secundario"
+                  type="button"
+                  [attr.aria-label]="'Renomear ' + categoria.nome"
+                  [disabled]="ocupado()"
+                  (click)="abrirFormulario(categoria)"
+                >
+                  Renomear
+                </button>
+                @if (categoria.ativa) {
+                  <button
+                    class="botao secundario"
+                    type="button"
+                    [attr.aria-label]="'Desativar ' + categoria.nome"
+                    [disabled]="ocupado()"
+                    (click)="pedirConfirmacao(categoria.id, 'desativar')"
+                  >
+                    Desativar
+                  </button>
+                }
+              </div>
+            </td>
+          </tr>
+          @if (confirmando()?.id === categoria.id) {
+            <tr>
+              <td colspan="2">
+                <app-confirmacao
+                  [pergunta]="
+                    'Desativar a categoria &quot;' +
+                    categoria.nome +
+                    '&quot;? Ela não aparecerá para lançamentos novos, e o sistema ainda não permite reativar.'
+                  "
+                  acao="Desativar"
+                  [envio]="envioDaAcao"
+                  (confirmar)="desativar(categoria)"
+                  (cancelar)="confirmando.set(null)"
+                />
+              </td>
+            </tr>
+          }
+        } @empty {
+          <tr>
+            <td colspan="2">Nenhuma categoria cadastrada.</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}

@@ -1,0 +1,48 @@
+<h2>Saldo inicial das contas</h2>
+<p>
+  É o dinheiro que havia em cada conta no dia 1º de janeiro do ano em que vocês começaram a usar o
+  sistema. Nos anos seguintes, ele vem da virada de ano.
+</p>
+
+@switch (situacao()) {
+  @case ('carregando') {
+    <p>Carregando…</p>
+  }
+  @case ('erro') {
+    <p class="aviso erro" role="alert">{{ erroAoCarregar() }}</p>
+    <button class="botao" type="button" (click)="carregar()">Tentar de novo</button>
+  }
+  @default {
+    <form class="cartao formulario" [formGroup]="form" (ngSubmit)="salvar()">
+      @if (situacao() === 'nao-informado') {
+        <p class="aviso">O saldo inicial ainda não foi informado.</p>
+      } @else {
+        <p class="aviso">
+          O saldo inicial já foi informado. Você pode corrigir os valores, mas não trocar o ano.
+        </p>
+      }
+      @if (envio.mensagem()) {
+        <p class="aviso erro" role="alert">{{ envio.mensagem() }}</p>
+      }
+      <app-campo rotulo="Ano inicial" [erro]="envio.erros()['anoInicial']">
+        <input formControlName="anoInicial" inputmode="numeric" autocomplete="off" />
+      </app-campo>
+      <app-campo
+        rotulo="Saldo inicial da conta da Ari (R$)"
+        [erro]="envio.erros()['saldoInicialContaAri']"
+      >
+        <input formControlName="saldoInicialContaAri" inputmode="decimal" autocomplete="off" />
+      </app-campo>
+      <app-campo
+        rotulo="Saldo inicial da conta do Asafe (R$)"
+        [erro]="envio.erros()['saldoInicialContaAsafe']"
+      >
+        <input formControlName="saldoInicialContaAsafe" inputmode="decimal" autocomplete="off" />
+      </app-campo>
+      <div class="acoes">
+        <button class="botao" type="submit" [disabled]="envio.enviando()">Salvar</button>
+      </div>
+      <p class="sucesso" role="status">{{ sucesso() }}</p>
+    </form>
+  }
+}
